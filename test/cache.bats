@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -67,10 +66,10 @@ wait_until_stored() {
 @test "cache.sh - age reflects elapsed time" {
   # Arrange
   store @test_rev_percent_ts 1000000
-  export REVAMPED_TEST_NOW=1000010
+  local now=1000010
 
   # Act
-  lib_call cache revamped_cache_age percent
+  REVAMPED_TEST_NOW="${now}" lib_call cache revamped_cache_age percent
 
   # Assert
   [[ "${output}" = "10" ]]
@@ -90,10 +89,10 @@ wait_until_stored() {
 @test "cache.sh - fresh within the max age" {
   # Arrange
   store @test_rev_percent_ts 1000000
-  export REVAMPED_TEST_NOW=1000003
+  local now=1000003
 
   # Act
-  lib_call cache revamped_cache_is_fresh percent 5
+  REVAMPED_TEST_NOW="${now}" lib_call cache revamped_cache_is_fresh percent 5
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -102,10 +101,10 @@ wait_until_stored() {
 @test "cache.sh - stale beyond the max age" {
   # Arrange
   store @test_rev_percent_ts 1000000
-  export REVAMPED_TEST_NOW=1000010
+  local now=1000010
 
   # Act
-  lib_call cache revamped_cache_is_fresh percent 5
+  REVAMPED_TEST_NOW="${now}" lib_call cache revamped_cache_is_fresh percent 5
 
   # Assert
   [[ "${status}" -eq 1 ]]
@@ -150,10 +149,10 @@ wait_until_stored() {
   # Arrange
   store @test_rev_percent_lock 1
   store @test_rev_percent_lock_ts 1000000
-  export REVAMPED_TEST_NOW=1000005
+  local now=1000005
 
   # Act
-  lib_call cache revamped_cache_should_refresh percent 1
+  REVAMPED_TEST_NOW="${now}" lib_call cache revamped_cache_should_refresh percent 1
 
   # Assert
   [[ "${status}" -eq 1 ]]
@@ -163,10 +162,10 @@ wait_until_stored() {
   # Arrange
   store @test_rev_percent_lock 1
   store @test_rev_percent_lock_ts 1000000
-  export REVAMPED_TEST_NOW=1000030
+  local now=1000030
 
   # Act
-  lib_call cache revamped_cache_should_refresh percent 1
+  REVAMPED_TEST_NOW="${now}" lib_call cache revamped_cache_should_refresh percent 1
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -177,10 +176,12 @@ wait_until_stored() {
   local marker="${BATS_TEST_TMPDIR}/evaluated"
   store @test_rev_key_lock 1
   store @test_rev_key_lock_ts 1000000
-  export REVAMPED_TEST_NOW=1000100 REVAMPED_CACHE_MAX_RUN="x[\$(touch ${marker})]"
+  local now=1000100
+  REVAMPED_CACHE_MAX_RUN="x[\$(touch ${marker})]"
+  export REVAMPED_CACHE_MAX_RUN
 
   # Act
-  lib_call cache revamped_cache_should_refresh key 10
+  REVAMPED_TEST_NOW="${now}" lib_call cache revamped_cache_should_refresh key 10
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -218,10 +219,10 @@ wait_until_stored() {
   # Arrange
   store @test_rev_percent 10
   store @test_rev_percent_ts 1000000
-  export REVAMPED_TEST_NOW=1000010
+  local now=1000010
 
   # Act
-  lib_run cache 'worker() { revamped_cache_set percent 20; }; revamped_cache_render percent 5 worker'
+  REVAMPED_TEST_NOW="${now}" lib_run cache 'worker() { revamped_cache_set percent 20; }; revamped_cache_render percent 5 worker'
 
   # Assert
   [[ "${output}" = "20" ]]
@@ -271,19 +272,19 @@ wait_until_stored() {
   # Arrange
   store @test_rev_percent old
   store @test_rev_percent_ts 1000000
-  export REVAMPED_TEST_NOW=1000010
+  local now=1000010
 
   # Act
-  lib_run cache 'probe() { printf new; }; revamped_cache_set_if_stale percent 5 probe'
+  REVAMPED_TEST_NOW="${now}" lib_run cache 'probe() { printf new; }; revamped_cache_set_if_stale percent 5 probe'
 
   # Assert
-  actual="$(stored @test_rev_percent)"
+  actual="$(REVAMPED_TEST_NOW="${now}" stored @test_rev_percent)"
   [[ "${actual}" = "new" ]]
 }
 
 @test "cache.sh - set_if_stale forwards the arguments to the producer" {
   # Arrange
-  local script='probe() { printf "%s-%s" "$1" "$2"; }; revamped_cache_set_if_stale percent 5 probe a b'
+  local script="probe() { printf \"%s-%s\" \"\$1\" \"\$2\"; }; revamped_cache_set_if_stale percent 5 probe a b"
 
   # Act
   lib_run cache "${script}"

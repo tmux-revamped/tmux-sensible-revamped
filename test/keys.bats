@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/server_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/server_helpers.bash"

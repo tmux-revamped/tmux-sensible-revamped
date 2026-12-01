@@ -8,6 +8,7 @@ done
 unset TMUX TMUX_PANE
 export REVAMPED_TEST_COLS=0
 TMUX_SOCKET="/tmp/tmux-plugin-test-${BASHPID}-${RANDOM}"
+TMUX_TEST_BIN="$(type -P tmux)" || TMUX_TEST_BIN=tmux
 
 setup_tmux_server() {
   command tmux -S "${TMUX_SOCKET}" -f /dev/null new-session -d -s test -x 200 -y 50 2>/dev/null
@@ -16,7 +17,7 @@ setup_tmux_server() {
 }
 
 teardown_tmux_server() {
-  command tmux -S "${TMUX_SOCKET}" kill-server 2>/dev/null || true
+  "${TMUX_TEST_BIN}" -S "${TMUX_SOCKET}" kill-server 2>/dev/null || true
   rm -f "${TMUX_SOCKET}" 2>/dev/null || true
 }
 
@@ -34,6 +35,7 @@ set_option() {
 
 export -f tmux
 export TMUX_SOCKET
+export TMUX_TEST_BIN
 export PLUGIN_DIR
 
 _TMUX_HELPERS_LOCAL="$(dirname "${BASH_SOURCE[0]}")/tmux_helpers_local.bash"

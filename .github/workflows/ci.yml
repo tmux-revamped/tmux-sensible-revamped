@@ -1,7 +1,7 @@
 ---
 name: ci
 
-on:
+"on":
   push:
     branches: [main]
   pull_request:
@@ -30,9 +30,13 @@ jobs:
     outputs:
       macos: ${{ steps.choose.outputs.macos }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Run every macOS leg except on a bot pull request
         id: choose
         env:
@@ -40,10 +44,10 @@ jobs:
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          legs='[{"os":"macos-26","shell":"/bin/sh","toolset":"native","coverage":false},{"os":"macos-26","shell":"/bin/bash","toolset":"native","coverage":false},{"os":"macos-26","shell":"/bin/zsh","toolset":"native","coverage":false},{"os":"macos-26","shell":"/opt/homebrew/bin/bash","toolset":"homebrew","coverage":true},{"os":"macos-26","shell":"/opt/homebrew/bin/zsh","toolset":"homebrew","coverage":false},{"os":"macos-26","shell":"/bin/sh","toolset":"uutils","coverage":false},{"os":"macos-26-intel","shell":"/bin/sh","toolset":"native","coverage":false}]'
+          legs="$(jq -c . .github/macos-legs.json)"
           case "${EVENT}:${AUTHOR}" in
           'pull_request:dependabot[bot]' | 'pull_request:renovate[bot]')
-            legs='[{"os":"macos-26","shell":"/opt/homebrew/bin/bash","toolset":"homebrew","coverage":true}]'
+            legs="$(jq -c '[.[] | select(.coverage)]' .github/macos-legs.json)"
             ;;
           *) ;;
           esac
@@ -55,45 +59,77 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Install shfmt
         env:
           GH_TOKEN: ${{ github.token }}
+          SUM: 76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
         run: |
           set -euo pipefail
-          gh release download v3.14.1 --repo mvdan/sh --pattern 'shfmt_v3.14.1_linux_amd64' --output shfmt
-          echo "76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf  shfmt" | sha256sum -c -
+          gh release download v3.14.1 --repo mvdan/sh \
+            --pattern 'shfmt_v3.14.1_linux_amd64' --output shfmt
+          echo "${SUM}  shfmt" | sha256sum -c -
           sudo install -m 755 shfmt /usr/local/bin/shfmt
       - name: Install ShellCheck
         env:
           GH_TOKEN: ${{ github.token }}
+          SUM: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
         run: |
           set -euo pipefail
           gh release download v0.11.0 --repo koalaman/shellcheck \
-            --pattern 'shellcheck-v0.11.0.linux.x86_64.tar.xz' --output shellcheck.tar.xz
-          echo "8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198  shellcheck.tar.xz" | sha256sum -c -
-          tar -xJf shellcheck.tar.xz --strip-components=1 --wildcards '*/shellcheck'
+            --pattern 'shellcheck-v0.11.0.linux.x86_64.tar.xz' \
+            --output shellcheck.tar.xz
+          echo "${SUM}  shellcheck.tar.xz" | sha256sum -c -
+          tar -xJf shellcheck.tar.xz --strip-components=1 \
+            --wildcards '*/shellcheck'
           sudo install -m 755 shellcheck /usr/local/bin/shellcheck
       - name: Install actionlint
         env:
           GH_TOKEN: ${{ github.token }}
+          SUM: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
           set -euo pipefail
           gh release download v1.7.12 --repo rhysd/actionlint \
-            --pattern 'actionlint_1.7.12_linux_amd64.tar.gz' --output actionlint.tar.gz
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum -c -
+            --pattern 'actionlint_1.7.12_linux_amd64.tar.gz' \
+            --output actionlint.tar.gz
+          echo "${SUM}  actionlint.tar.gz" | sha256sum -c -
           tar -xzf actionlint.tar.gz actionlint
           sudo install -m 755 actionlint /usr/local/bin/actionlint
-      - name: Install yamllint, mandoc and zsh
+      - name: Install ruff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUM: 3ab2b34aeacdbc1ea5c529cdbda3e05792633d587228123fd09f3b5a0facb27a
+        run: |
+          set -euo pipefail
+          gh release download 0.17.4 --repo astral-sh/ruff \
+            --pattern 'ruff-x86_64-unknown-linux-gnu.tar.gz' \
+            --output ruff.tar.gz
+          echo "${SUM}  ruff.tar.gz" | sha256sum -c -
+          tar -xzf ruff.tar.gz --strip-components=1 \
+            ruff-x86_64-unknown-linux-gnu/ruff
+          sudo install -m 755 ruff /usr/local/bin/ruff
+      - name: Install vhs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUM: eb33787a5b1cebf91fe0b18bd231e2d71d36c1ff4babd99ddac1a6ab411efd10
+        run: |
+          set -euo pipefail
+          gh release download v0.12.1 --repo charmbracelet/vhs \
+            --pattern 'vhs_0.12.1_Linux_x86_64.tar.gz' --output vhs.tar.gz
+          echo "${SUM}  vhs.tar.gz" | sha256sum -c -
+          tar -xzf vhs.tar.gz --strip-components=1 vhs_0.12.1_Linux_x86_64/vhs
+          sudo install -m 755 vhs /usr/local/bin/vhs
+      - name: Install yamllint, mandoc, zsh, gawk, jq and ruby
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq yamllint mandoc zsh
+          sudo apt-get install -y -qq yamllint mandoc zsh gawk jq ruby
       - name: Lint at zero findings
         run: make lint
 
@@ -112,12 +148,16 @@ jobs:
           - {os: ubuntu-26.04, shell: dash, toolset: gnu, coverage: false}
           - {os: ubuntu-26.04, shell: dash, toolset: uutils, coverage: false}
           - {os: ubuntu-26.04, shell: dash, toolset: busybox, coverage: false}
-          - {os: ubuntu-26.04-arm, shell: dash, toolset: native, coverage: false}
+          - os: ubuntu-26.04-arm
+            shell: dash
+            toolset: native
+            coverage: false
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Install shells and tools
@@ -133,15 +173,18 @@ jobs:
           *) ;;
           esac
           sudo apt-get update -qq
-          sudo apt-get install -y -qq bats dash zsh tmux "${extra[@]}"
-      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18  # v1.343.0
+          sudo apt-get install -y -qq bats dash zsh tmux locales "${extra[@]}"
+          sudo locale-gen pt_BR.UTF-8 en_US.UTF-8 >/dev/null
+      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18
         if: matrix.coverage
         with:
           bundler-cache: true
       - name: Build the ${{ matrix.toolset }} toolset
         env:
           TOOLSET: ${{ matrix.toolset }}
-        run: sh .github/scripts/toolset.sh "${TOOLSET}" "${RUNNER_TEMP}/toolset" > "${RUNNER_TEMP}/toolset-path"
+        run: >-
+          sh .github/scripts/toolset.sh "${TOOLSET}" "${RUNNER_TEMP}/toolset"
+          > "${RUNNER_TEMP}/toolset-path"
       - name: Run the suites under ${{ matrix.shell }}
         if: ${{ !matrix.coverage }}
         env:
@@ -161,9 +204,10 @@ jobs:
           echo "::stop-commands::${marker}"
           ruby_dir="$(dirname "$(command -v ruby)")"
           dirs="$(paste -s -d : "${RUNNER_TEMP}/toolset-path")"
-          PATH="${ruby_dir}:${dirs:+${dirs}:}${PATH}" sh .github/scripts/coverage.sh
+          PATH="${ruby_dir}:${dirs:+${dirs}:}${PATH}" \
+            sh .github/scripts/coverage.sh
           echo "::${marker}::"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.coverage
         with:
           name: coverage-Linux
@@ -181,24 +225,27 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.macos) }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Install the tools in the Brewfile
         env:
           HOMEBREW_REVAMPED_TOOLSET: ${{ matrix.toolset }}
         run: brew bundle --file Brewfile
-      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18  # v1.343.0
+      - uses: ruby/setup-ruby@be3c7df29b3349ec6bcfc6b4792f1cf9f5237d18
         if: matrix.coverage
         with:
           bundler-cache: true
       - name: Build the ${{ matrix.toolset }} toolset
         env:
           TOOLSET: ${{ matrix.toolset }}
-        run: sh .github/scripts/toolset.sh "${TOOLSET}" "${RUNNER_TEMP}/toolset" > "${RUNNER_TEMP}/toolset-path"
+        run: >-
+          sh .github/scripts/toolset.sh "${TOOLSET}" "${RUNNER_TEMP}/toolset"
+          > "${RUNNER_TEMP}/toolset-path"
       - name: Run the suites under ${{ matrix.shell }}
         if: ${{ !matrix.coverage }}
         env:
@@ -218,9 +265,10 @@ jobs:
           echo "::stop-commands::${marker}"
           ruby_dir="$(dirname "$(command -v ruby)")"
           dirs="$(paste -s -d : "${RUNNER_TEMP}/toolset-path")"
-          PATH="${ruby_dir}:${dirs:+${dirs}:}${PATH}" sh .github/scripts/coverage.sh
+          PATH="${ruby_dir}:${dirs:+${dirs}:}${PATH}" \
+            sh .github/scripts/coverage.sh
           echo "::${marker}::"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: matrix.coverage
         with:
           name: coverage-macOS
@@ -234,37 +282,41 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: coverage-*
           path: results
       - name: Merge both platforms and enforce 100% line coverage
         run: >-
-          python3 .github/scripts/coverage-gate.py '/(lib/[a-z]+\.sh|bin/[a-z-]+)\Z' 100
-          results/coverage-Linux/.resultset.json results/coverage-macOS/.resultset.json
+          python3 .github/scripts/coverage-gate.py
+          '/(lib/[a-z]+\.sh|bin/[a-z-]+)\Z' 100
+          results/coverage-Linux/.resultset.json
+          results/coverage-macOS/.resultset.json
 
   security:
     name: security
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Audit the workflows
-        # yamllint disable-line rule:line-length
-        uses: docker://ghcr.io/zizmorcore/zizmor:1.30.1@sha256:a2eb396d886c053073405c7a980f2139ba2248ec172243cfa3841e57196e8101
+        uses:
+          docker://ghcr.io/zizmorcore/zizmor:1.30.1@sha256:a2eb396d886c053073405c7a980f2139ba2248ec172243cfa3841e57196e8101
         with:
-          args: --persona=regular --format=plain .github/workflows
+          args: --offline --persona=auditor --format=plain .github/workflows
 
   scorecard:
     name: openssf scorecard
@@ -274,22 +326,61 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      security-events: write
-      id-token: write
+      security-events: write  # uploads the Scorecard result
+      id-token: write  # publishes the Scorecard result
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c  # v2.23.0
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
         with:
           egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - name: Run the OpenSSF Scorecard
-        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5  # v2.6.0
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5
         with:
           results_file: scorecard.sarif
           results_format: sarif
       - name: Upload the result
-        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea  # v4.39.4
+        uses:
+          github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea
         with:
           sarif_file: scorecard.sarif
+
+  dispatch-release:
+    name: hand main to the release workflow
+    needs: [lint, test-linux, test-macos, coverage-gate, security]
+    if: >-
+      !cancelled()
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'push'
+      || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write  # starts the release workflow
+      contents: read
+    steps:
+      - uses:
+          step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c
+        with:
+          egress-policy: audit
+      - name: Release a green main, or recover a failed one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          set -euo pipefail
+          green=true
+          for result in ${RESULTS}; do
+            [ "${result}" = success ] || green=false
+          done
+          if [ "${green}" = true ]; then
+            gh workflow run release.yml --repo "${REPO}" --ref main \
+              -f sha="${SHA}"
+          else
+            gh workflow run release.yml --repo "${REPO}" --ref main
+          fi

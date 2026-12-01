@@ -4,8 +4,7 @@ set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 minimum=${1:-100}
 bash_bin=$(command -v bash)
-# shellcheck disable=SC2016
-if ! "${bash_bin}" -c '[ "${BASH_VERSINFO[0]}" -ge 4 ]' 2>/dev/null; then
+if ! "${bash_bin}" -c "[ \"\${BASH_VERSINFO[0]}\" -ge 4 ]" 2>/dev/null; then
   printf 'coverage: bashcov needs bash 4 or later, and %s is older. Install a newer bash first.\n' "${bash_bin}" >&2
   exit 1
 fi
@@ -22,8 +21,7 @@ wrapper="${wrapper_dir}/bashcov-shell"
 {
   printf '%s%s\n' "${hashbang}" "${bash_bin}"
   printf 'export BUNDLE_GEMFILE="%s/Gemfile"\n' "${root}"
-  # shellcheck disable=SC2016
-  printf 'exec "%s" -rbundler/setup "%s" --root "%s" --bash-path "%s" --command-name "run-$$-${RANDOM}" -- "$@"\n' \
+  printf "exec \"%s\" -rbundler/setup \"%s\" --root \"%s\" --bash-path \"%s\" --command-name \"run-\$\$-\${RANDOM}\" -- \"\$@\"\\n" \
     "${ruby_bin}" "${bashcov_bin}" "${root}" "${bash_bin}"
 } >"${wrapper}"
 chmod 0755 "${wrapper}"
@@ -46,9 +44,8 @@ mkdir -p "${probe_root}/coverage"
 probe="${probe_root}/probe.sh"
 {
   printf '%s%s\n' "${hashbang}" "${bash_bin}"
-  # shellcheck disable=SC2016
-  printf '%s\n' 'delimiter="${PS4:9:36}"' ': "+BASHCOV>${delimiter}broken${delimiter}"' \
-    'count=0' 'while [ "${count}" -lt 20000 ]; do count=$((count + 1)); done'
+  printf '%s\n' "delimiter=\"\${PS4:9:36}\"" ": \"+BASHCOV>\${delimiter}broken\${delimiter}\"" \
+    'count=0' "while [ \"\${count}\" -lt 20000 ]; do count=\$((count + 1)); done"
 } >"${probe}"
 BUNDLE_GEMFILE="${root}/Gemfile" "${ruby_bin}" -rbundler/setup "${bashcov_bin}" --root "${probe_root}" \
   --bash-path "${bash_bin}" --command-name probe -- "${probe}" >/dev/null 2>&1 &

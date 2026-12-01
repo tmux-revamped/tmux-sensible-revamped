@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -81,7 +80,7 @@ sent() {
 
 @test "publish.sh - chars counts a character whose later bytes are below 0xA0 once" {
   # Arrange
-  local script='for word in "Größe" "日本" "naïve ß 日"; do revamped_publish_count "${word}"; printf "[%s]" "${revamped_publish_count_out}"; done'
+  local script="for word in \"Größe\" \"日本\" \"naïve ß 日\"; do revamped_publish_count \"\${word}\"; printf \"[%s]\" \"\${revamped_publish_count_out}\"; done"
 
   # Act
   lib_run publish "${script}"
@@ -95,7 +94,7 @@ sent() {
   export LC_ALL=POSIX
 
   # Act
-  lib_run publish 'revamped_publish_chars ab >/dev/null; printf "%s\n" "${LC_ALL}"'
+  lib_run publish "revamped_publish_chars ab >/dev/null; printf \"%s\\n\" \"\${LC_ALL}\""
 
   # Assert
   [[ "${output}" = "POSIX" ]]
@@ -106,7 +105,7 @@ sent() {
   unset LC_ALL
 
   # Act
-  lib_run publish 'revamped_publish_chars ab >/dev/null; printf "%s\n" "${LC_ALL-unset}"'
+  lib_run publish "revamped_publish_chars ab >/dev/null; printf \"%s\\n\" \"\${LC_ALL-unset}\""
 
   # Assert
   [[ "${output}" = "unset" ]]
@@ -311,4 +310,39 @@ two"; revamped_publish_commit'
   # Assert
   actual="$(sent)"
   [[ "${actual}" = "set-option|-gq|@a|100%" ]]
+}
+
+@test "publish.sh - a format a person set fills its fields in order and keeps a literal percent" {
+  # Arrange
+  local spec='W %sG C %sG %s%%'
+
+  # Act
+  lib_run publish "revamped_publish_format '${spec}' 1.5 2 30"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == "W 1.5G C 2G 30%" ]]
+}
+
+@test "publish.sh - a format a person set keeps a decimal dot under a comma locale" {
+  # Arrange
+  local spec='%.1f'
+
+  # Act
+  LC_ALL=pt_BR.UTF-8 lib_run publish "revamped_publish_format '${spec}' 2.25"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == "2.2" ]]
+}
+
+@test "publish.sh - a format with fewer fields than values leaves the rest out" {
+  # Arrange
+  local spec='%s'
+
+  # Act
+  lib_run publish "revamped_publish_format '${spec}' a b"
+
+  # Assert
+  [[ "${output}" == "a" ]]
 }

@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 @test "docs - every relative README link points at an existing path" {
   # Arrange

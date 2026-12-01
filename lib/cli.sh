@@ -3,14 +3,14 @@
 [ -n "${REVAMPED_CLI_LOADED:-}" ] && return 0
 REVAMPED_CLI_LOADED=1
 
-# shellcheck source=SCRIPTDIR/ui.sh
+# shellcheck source=SCRIPTDIR/../lib/ui.sh
 . "${REVAMPED_LIB:?}/ui.sh"
-# shellcheck source=SCRIPTDIR/tmux.sh
+# shellcheck source=SCRIPTDIR/../lib/tmux.sh
 . "${REVAMPED_LIB:?}/tmux.sh"
 
 revamped_cli_die() {
   if revamped_ui_err; then
-    revamped_ui_log ERROR "$1"
+    revamped_ui_log ERROR "$1" || exit
   else
     printf '%s: %s\n' "${REVAMPED_UI_NAME}" "$1" >&2
   fi
@@ -41,7 +41,7 @@ revamped_cli_theme() {
 }
 
 revamped_cli_start() {
-  revamped_cli_theme "$1"
+  revamped_cli_theme "$1" || return
   revamped_ui_setup || revamped_cli_die "${REVAMPED_UI_PROBLEM}"
 }
 
@@ -65,17 +65,17 @@ revamped_cli_menu() {
 
 revamped_cli_menu_pick() {
   case "$1" in
-  '' | *[!0-9]* | 0) revamped_cli_usage_error "unknown choice '$1'" ;;
+  '' | *[!0-9]* | 0) revamped_cli_usage_error "unknown choice '$1'" || return ;;
   *) ;;
   esac
-  [ "$1" -lt "$#" ] || revamped_cli_usage_error "unknown choice '$1'"
+  [ "$1" -lt "$#" ] || revamped_cli_usage_error "unknown choice '$1'" || return
   shift "$1"
   printf '%s\n' "$1"
 }
 
 revamped_cli_help_page() {
   if revamped_ui_out; then
-    revamped_ui_markdown | revamped_gum format --theme "${REVAMPED_UI_HELP}"
+    revamped_ui_markdown | revamped_gum format --theme "${REVAMPED_UI_HELP}" || return
     return 0
   fi
   cat

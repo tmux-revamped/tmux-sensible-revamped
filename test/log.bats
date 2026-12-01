@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -63,12 +62,13 @@ setup() {
 @test "log.sh - a log past its size keeps only its newest lines" {
   # Arrange
   tmux set-option -gq @test_rev_enable_logging 1
-  export REVAMPED_LOG_MAX_SIZE=10 REVAMPED_LOG_MAX_LINES=2
+  local log_max_size=10
+  export REVAMPED_LOG_MAX_LINES=2
   mkdir -p "${REVAMPED_LOG_DIR}"
   printf 'l1\nl2\nl3\nl4\nl5\n' >"${REVAMPED_LOG_FILE}"
 
   # Act
-  lib_call log revamped_log_error comp trigger
+  REVAMPED_LOG_MAX_SIZE="${log_max_size}" lib_call log revamped_log_error comp trigger
 
   # Assert
   expected="$(printf '%s\n%s' l5 '[2026-01-15 14:30:00] [comp] trigger')"
@@ -93,10 +93,11 @@ setup() {
 @test "log.sh - an unwritable log folder writes nothing and succeeds" {
   # Arrange
   tmux set-option -gq @test_rev_enable_logging 1
-  export REVAMPED_LOG_DIR=/dev/null/logs REVAMPED_LOG_FILE=/dev/null/logs/test.log
+  local log_dir=/dev/null/logs
+  local log_file=/dev/null/logs/test.log
 
   # Act
-  lib_call log revamped_log_error comp msg
+  REVAMPED_LOG_DIR="${log_dir}" REVAMPED_LOG_FILE="${log_file}" lib_call log revamped_log_error comp msg
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -108,7 +109,7 @@ setup() {
   unset REVAMPED_LOG_OPTION
 
   # Act
-  lib_run log 'printf "%s\n" "${REVAMPED_LOG_OPTION}"'
+  lib_run log "printf \"%s\\n\" \"\${REVAMPED_LOG_OPTION}\""
 
   # Assert
   [[ "${output}" = "@test_rev_enable_logging" ]]
@@ -117,16 +118,16 @@ setup() {
 @test "log.sh - an unreadable size leaves the log whole" {
   # Arrange
   tmux set-option -gq @test_rev_enable_logging 1
-  export REVAMPED_LOG_MAX_SIZE=1
+  local log_max_size=1
   mkdir -p "${REVAMPED_LOG_DIR}" "${BATS_TEST_TMPDIR}/stubs"
   printf 'l1\nl2\n' >"${REVAMPED_LOG_FILE}"
   printf '#!/bin/sh\nprintf "garbage\\n"\n' >"${BATS_TEST_TMPDIR}/stubs/stat"
   chmod +x "${BATS_TEST_TMPDIR}/stubs/stat"
 
   # Act
-  lib_call log revamped_log_error comp trigger
+  REVAMPED_LOG_MAX_SIZE="${log_max_size}" lib_call log revamped_log_error comp trigger
 
   # Assert
-  actual="$(count_matching '' "${REVAMPED_LOG_FILE}")"
+  actual="$(REVAMPED_LOG_MAX_SIZE="${log_max_size}" count_matching '' "${REVAMPED_LOG_FILE}")"
   [[ "${actual}" -eq 3 ]]
 }

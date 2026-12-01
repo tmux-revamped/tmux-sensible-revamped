@@ -1,14 +1,13 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/sensible_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 
 lacks() {
   local line
-  for line in "${lines[@]}"; do
+  while IFS= read -r line; do
     [[ "${line}" != *"$1"* ]] || return 1
-  done
+  done <<<"${output?}"
 }
 
 @test "plan - tmux 3.6 on a plain terminal gets every default, in order" {
@@ -97,92 +96,95 @@ lacks() {
 
 @test "plan - truecolor is a terminal feature on tmux 3.2 and an override before it" {
   # Arrange
-  export COLORTERM=truecolor TERM=xterm-256color
-  terminfo "tmux-direct tmux-256color"
+  local colorterm=truecolor
+  local term=xterm-256color
+  COLORTERM="${colorterm}" TERM="${term}" terminfo "tmux-direct tmux-256color"
   local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines; printf "%s\n" 3.1 >"'"${FAKE}"'/version"; sensible_revamped_plan; sensible_revamped_lines'
 
   # Act
-  lib_run sensible "${script}"
+  COLORTERM="${colorterm}" TERM="${term}" lib_run sensible "${script}"
 
   # Assert
-  has_line "set -g default-terminal tmux-direct"
-  has_line "set -as terminal-features ,*:RGB"
-  has_line "set -ga terminal-overrides ,*:Tc"
-  has_line "set -as terminal-features xterm*:extkeys"
+  COLORTERM="${colorterm}" TERM="${term}" has_line "set -g default-terminal tmux-direct"
+  COLORTERM="${colorterm}" TERM="${term}" has_line "set -as terminal-features ,*:RGB"
+  COLORTERM="${colorterm}" TERM="${term}" has_line "set -ga terminal-overrides ,*:Tc"
+  COLORTERM="${colorterm}" TERM="${term}" has_line "set -as terminal-features xterm*:extkeys"
 }
 
 @test "plan - without COLORTERM and without terminfo no truecolor is claimed" {
   # Arrange
-  export TERM=xterm-256color
-  terminfo "tmux-256color"
+  local term=xterm-256color
+  TERM="${term}" terminfo "tmux-256color"
 
   # Act
-  planned 'REVAMPED_PLATFORM_OS=Linux; '
+  TERM="${term}" planned 'REVAMPED_PLATFORM_OS=Linux; '
 
   # Assert
-  has_line "set -g default-terminal tmux-256color"
-  lacks ":RGB"
-  lacks ":Tc"
+  TERM="${term}" has_line "set -g default-terminal tmux-256color"
+  TERM="${term}" lacks ":RGB"
+  TERM="${term}" lacks ":Tc"
 }
 
 @test "plan - a nested terminal is never claimed truecolor" {
   # Arrange
-  export COLORTERM=truecolor TERM=screen-256color
+  local colorterm=truecolor
+  local term=screen-256color
 
   # Act
-  planned 'REVAMPED_PLATFORM_OS=Linux; '
+  COLORTERM="${colorterm}" TERM="${term}" planned 'REVAMPED_PLATFORM_OS=Linux; '
 
   # Assert
-  lacks ":RGB"
+  COLORTERM="${colorterm}" TERM="${term}" lacks ":RGB"
 }
 
 @test "plan - a feature or override already present is not added again, in a list or one joined string" {
   # Arrange
-  export COLORTERM=truecolor TERM=xterm-256color
+  local colorterm=truecolor
+  local term=xterm-256color
   printf '%s\n' '*:RGB' '*:clipboard:ccolour:cstyle:focus:title' >"${FAKE}/opt/s.terminal-features"
-  has g terminal-overrides 'xterm*:XT,*:Smulx=\E[4::%p1%dm'
+  COLORTERM="${colorterm}" TERM="${term}" has g terminal-overrides 'xterm*:XT,*:Smulx=\E[4::%p1%dm'
 
   # Act
-  planned 'REVAMPED_PLATFORM_OS=Linux; '
+  COLORTERM="${colorterm}" TERM="${term}" planned 'REVAMPED_PLATFORM_OS=Linux; '
 
   # Assert
-  lacks ":RGB"
-  lacks "clipboard:ccolour"
-  lacks "Smulx"
-  has_line "set -as terminal-features ,rxvt*:ignorefkeys"
-  has_line 'set -ga terminal-overrides ,*:Setulc=\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m'
+  COLORTERM="${colorterm}" TERM="${term}" lacks ":RGB"
+  COLORTERM="${colorterm}" TERM="${term}" lacks "clipboard:ccolour"
+  COLORTERM="${colorterm}" TERM="${term}" lacks "Smulx"
+  COLORTERM="${colorterm}" TERM="${term}" has_line "set -as terminal-features ,rxvt*:ignorefkeys"
+  COLORTERM="${colorterm}" TERM="${term}" has_line 'set -ga terminal-overrides ,*:Setulc=\E[58::2::%p1%{65536}%/%d::%p1%{256}%/%{255}%&%d::%p1%{255}%&%d%;m'
 }
 
 @test "plan - below tmux 3.2 a capable terminal gets the OSC 52 and cursor shape overrides" {
   # Arrange
   tmux_is 3.1
-  export TERM=xterm-256color
+  local term=xterm-256color
   local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines; TERM=dumb; sensible_revamped_plan; sensible_revamped_lines | grep -c "Ms=\|Ss="'
 
   # Act
-  lib_run sensible "${script}"
+  TERM="${term}" lib_run sensible "${script}"
 
   # Assert
-  has_line 'set -ga terminal-overrides ,*:Ms=\E]52;%p1%s;%p2%s\007'
-  has_line 'set -ga terminal-overrides ,*:Ss=\E[%p1%d q:Se=\E[2 q'
+  TERM="${term}" has_line 'set -ga terminal-overrides ,*:Ms=\E]52;%p1%s;%p2%s\007'
+  TERM="${term}" has_line 'set -ga terminal-overrides ,*:Ss=\E[%p1%d q:Se=\E[2 q'
   [[ "${lines[${#lines[@]} - 1]}" == "0" ]]
 }
 
 @test "plan - allow-passthrough is on for tmux 3.3 and all from 3.4, where sixel and hyperlinks join" {
   # Arrange
   tmux_is 3.3
-  export TERM=xterm-kitty
+  local term=xterm-kitty
   local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines; printf "%s\n" 3.4 >"'"${FAKE}"'/version"; sensible_revamped_plan; sensible_revamped_lines'
 
   # Act
-  lib_run sensible "${script}"
+  TERM="${term}" lib_run sensible "${script}"
 
   # Assert
-  has_line "set -g allow-passthrough on"
-  has_line "set -g allow-passthrough all"
-  has_line "set -as terminal-features ,*:sixel"
-  has_line "set -as terminal-features ,*:hyperlinks"
-  lacks "extended-keys-format"
+  TERM="${term}" has_line "set -g allow-passthrough on"
+  TERM="${term}" has_line "set -g allow-passthrough all"
+  TERM="${term}" has_line "set -as terminal-features ,*:sixel"
+  TERM="${term}" has_line "set -as terminal-features ,*:hyperlinks"
+  TERM="${term}" lacks "extended-keys-format"
 }
 
 @test "plan - every option the person set is left alone" {
@@ -289,7 +291,7 @@ lacks() {
 @test "plan - on macOS the reattach helper becomes the default command, only when it exists and none is set" {
   # Arrange
   tool_exists reattach-to-user-namespace
-  local script='REVAMPED_PLATFORM_OS=Darwin; sensible_revamped_plan; sensible_revamped_lines | grep -c "default-command reattach-to-user-namespace -l \$SHELL"; REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep -c default-command; REVAMPED_PLATFORM_OS=Darwin; printf "zsh\n" >"'"${FAKE}"'/opt/g.default-command"; sensible_revamped_plan; sensible_revamped_lines | grep -c default-command; printf "[end]"'
+  local script="REVAMPED_PLATFORM_OS=Darwin; sensible_revamped_plan; sensible_revamped_lines | grep -c \"default-command reattach-to-user-namespace -l \\\$SHELL\"; REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep -c default-command; REVAMPED_PLATFORM_OS=Darwin; printf \"zsh\\n\" >\"${FAKE}"'/opt/g.default-command"; sensible_revamped_plan; sensible_revamped_lines | grep -c default-command; printf "[end]"'
 
   # Act
   lib_run sensible "${script}"
@@ -336,7 +338,7 @@ lacks() {
 @test "plan - a custom prefix unbinds C-b and sends itself, unless the key is bound already" {
   # Arrange
   has g prefix C-a
-  local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep "C-b\|send-prefix"; printf "bind-key -T prefix C-a send-prefix\n" >"'"${FAKE}"'/keys"; sensible_revamped_plan; sensible_revamped_lines | grep -c "send-prefix"; printf "[%s]" "${SENSIBLE_REVAMPED_SKIPPED}"; printf "bind-key -T prefix C-a display-message mine\n" >"'"${FAKE}"'/keys"; sensible_revamped_plan; sensible_revamped_lines | grep -c "send-prefix"; printf "[%s]" "${SENSIBLE_REVAMPED_SKIPPED}"'
+  local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep "C-b\|send-prefix"; printf "bind-key -T prefix C-a send-prefix\n" >"'"${FAKE}/keys\"; sensible_revamped_plan; sensible_revamped_lines | grep -c \"send-prefix\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_SKIPPED}\"; printf \"bind-key -T prefix C-a display-message mine\\n\" >\"${FAKE}/keys\"; sensible_revamped_plan; sensible_revamped_lines | grep -c \"send-prefix\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run sensible "${script}"
@@ -349,7 +351,7 @@ lacks() {
   # Arrange
   has g @sensible_revamped_reload_key R
   printf '%s\n' 'bind-key -T prefix C-p previous-window' 'bind-key -T prefix C-n next-window' 'bind-key -T prefix R source-file /home/user/.tmux.conf \; display-message "tmux-sensible-revamped: reloaded"' >"${FAKE}/keys"
-  local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep -c "^bind-key [^-]"; printf "[%s]" "${SENSIBLE_REVAMPED_SKIPPED}"'
+  local script="REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep -c \"^bind-key [^-]\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run sensible "${script}"
@@ -378,7 +380,7 @@ lacks() {
   has g @sensible_revamped_last_window_key a
   has g @sensible_revamped_reload_key R
   printf '%s\n' 'bind-key -T prefix C-p display-message mine' 'bind-key -T prefix R display-message mine' >"${FAKE}/keys"
-  local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep "^bind-key [^-]"; printf "[%s]" "${SENSIBLE_REVAMPED_SKIPPED}"'
+  local script="REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep \"^bind-key [^-]\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run sensible "${script}"
@@ -391,7 +393,7 @@ lacks() {
   # Arrange
   has g @sensible_revamped_last_window_key R
   has g @sensible_revamped_reload_key R
-  local script='REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep "^bind-key R"; printf "[%s]" "${SENSIBLE_REVAMPED_SKIPPED}"'
+  local script="REVAMPED_PLATFORM_OS=Linux; sensible_revamped_plan; sensible_revamped_lines | grep \"^bind-key R\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_SKIPPED}\""
 
   # Act
   lib_run sensible "${script}"

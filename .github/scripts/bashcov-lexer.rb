@@ -5,7 +5,7 @@ require "bashcov/lexer"
 
 unbalanced_lead = /\G[^\n]+(?:[ \t=]|\\\n[ \t]*)+/.source
 paired_leads = {
-  "'" => /\G(?:[^\n']|'[^'\n]*')+(?:[ \t=]|\\\n[ \t]*)+/.source,
+  "'" => /\G(?:[^\n']|'[^'\n]*')+(?:[ \t=]|\\\n[ \t]*|(?<=\}"))+/.source,
   '"' => /\G(?:[^\n"\\]|\\[^\n]|"(?:[^"\\\n]|\\[^\n])*")+(?:[ \t=]|\\\n[ \t]*)+/.source,
 }
 string_patterns = 4

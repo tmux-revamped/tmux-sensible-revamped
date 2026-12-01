@@ -3,7 +3,7 @@
 [ -n "${REVAMPED_CACHE_LOADED:-}" ] && return 0
 REVAMPED_CACHE_LOADED=1
 
-# shellcheck source=SCRIPTDIR/tmux.sh
+# shellcheck source=SCRIPTDIR/../lib/tmux.sh
 . "${REVAMPED_LIB:?}/tmux.sh"
 
 REVAMPED_CACHE_PREFIX="${REVAMPED_CACHE_PREFIX:-tmux_plugin}"
@@ -12,6 +12,10 @@ REVAMPED_CACHE_MAX_RUN="${REVAMPED_CACHE_MAX_RUN:-${REVAMPED_CACHE_MAX_RUN_DEFAU
 REVAMPED_CACHE_NEVER_AGE=999999999
 
 revamped_cache_now() {
+  if [ -n "${REVAMPED_TICKER_PREFIX:-}" ] && [ -n "${EPOCHSECONDS:-}" ]; then
+    printf '%s\n' "${EPOCHSECONDS}"
+    return 0
+  fi
   date +%s 2>/dev/null || printf '0\n'
 }
 
@@ -27,7 +31,7 @@ revamped_cache_get() {
 }
 
 revamped_cache_set() {
-  revamped_tmux_set "@${REVAMPED_CACHE_PREFIX}_$1" "$2"
+  revamped_tmux_set "@${REVAMPED_CACHE_PREFIX}_$1" "$2" || return
   revamped_cache_set_now=$(revamped_cache_now)
   revamped_tmux_set "@${REVAMPED_CACHE_PREFIX}_$1_ts" "${revamped_cache_set_now}"
 }
@@ -82,11 +86,12 @@ revamped_cache_refresh_if_stale() {
   revamped_cache_refresh_if_stale_key="$1"
   revamped_cache_should_refresh "$1" "$2" || return 0
   shift 2
-  revamped_cache_set "${revamped_cache_refresh_if_stale_key}_lock" 1
+  revamped_cache_set "${revamped_cache_refresh_if_stale_key}_lock" 1 || return
   if [ -n "${REVAMPED_CACHE_SYNC:-}" ]; then
-    "$@"
-    revamped_cache_clear_lock "${revamped_cache_refresh_if_stale_key}"
-    return 0
+    revamped_cache_refresh_if_stale_status=0
+    "$@" || revamped_cache_refresh_if_stale_status=$?
+    revamped_cache_clear_lock "${revamped_cache_refresh_if_stale_key}" || return
+    return "${revamped_cache_refresh_if_stale_status}"
   fi
   revamped_cache_spawn "${revamped_cache_refresh_if_stale_key}" "$@"
 }

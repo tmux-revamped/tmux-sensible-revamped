@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/tmux_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/tmux_helpers.bash"
@@ -10,7 +9,7 @@ screens() {
   printf 'pane:\n'
   tmux capture-pane -p -t %0 || :
   printf 'clipboard:\n'
-  cat "${BATS_TEST_TMPDIR}/clipboard" 2>/dev/null || :
+  cat "${BATS_TEST_TMPDIR:?}/clipboard" 2>/dev/null || :
 }
 
 prefix_keys() {
@@ -153,8 +152,9 @@ press() {
 }
 
 tool() {
-  # shellcheck disable=SC2086
-  TMUX="${TMUX_SOCKET},1,0" run ${REVAMPED_TEST_SHELL:-sh} "${ROOT}/bin/sensible-revamped" "$@"
+  local -a shell
+  read -r -a shell <<<"${REVAMPED_TEST_SHELL:-sh}"
+  TMUX="${TMUX_SOCKET},1,0" run "${shell[@]}" "${ROOT}/bin/sensible-revamped" "$@"
 }
 
 words() {

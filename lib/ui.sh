@@ -1,5 +1,4 @@
 #!/bin/sh
-# shellcheck disable=SC2034
 
 [ -n "${REVAMPED_UI_LOADED:-}" ] && return 0
 REVAMPED_UI_LOADED=1
@@ -24,7 +23,6 @@ REVAMPED_UI_COLS=0
 REVAMPED_UI_BOX=4
 REVAMPED_UI_THEMES="kodougu, catppuccin-mocha, catppuccin-latte, dracula, nord, gruvbox, tokyo-night, mono"
 
-# shellcheck disable=SC2034
 revamped_ui_set() {
   REVAMPED_UI_ACCENT="$1"
   REVAMPED_UI_OK="$2"
@@ -57,7 +55,6 @@ revamped_ui_is_colour() {
   esac
 }
 
-# shellcheck disable=SC2034
 revamped_ui_setup() {
   if ! revamped_ui_palette "${REVAMPED_UI_THEME}"; then
     revamped_ui_palette mono
@@ -102,7 +99,7 @@ revamped_ui_out() {
 
 revamped_gum() {
   if [ -n "${REVAMPED_UI_TEXT}" ]; then
-    CLICOLOR_FORCE=1 gum "$@"
+    CLICOLOR_FORCE=1 gum "$@" || return
     return
   fi
   gum "$@"
@@ -112,7 +109,7 @@ revamped_ui_ink() {
   revamped_ui_colour="$1"
   shift
   if [ -z "${revamped_ui_colour}" ]; then
-    revamped_gum style "$@"
+    revamped_gum style "$@" || return
     return
   fi
   revamped_gum style --foreground "${revamped_ui_colour}" "$@"
@@ -147,13 +144,13 @@ revamped_ui_lower_first() {
 
 revamped_ui_log() {
   revamped_ul_level="$1"
-  revamped_ul_text=$(revamped_ui_lower_first "$2")
+  revamped_ul_text=$(revamped_ui_lower_first "$2") || return
   case "${revamped_ul_level}" in
   ERROR) revamped_ul_colour="${REVAMPED_UI_ERR}" ;;
   WARN) revamped_ul_colour="${REVAMPED_UI_WARN}" ;;
   *) revamped_ul_colour="${REVAMPED_UI_OK}" ;;
   esac
-  revamped_ul_label=$(revamped_ui_ink "${revamped_ul_colour}" --bold -- "${revamped_ul_level}")
+  revamped_ul_label=$(revamped_ui_ink "${revamped_ul_colour}" --bold -- "${revamped_ul_level}") || return
   printf '%s %s: %s\n' "${revamped_ul_label}" "${REVAMPED_UI_NAME}" "${revamped_ul_text}" >&2
 }
 
@@ -222,8 +219,7 @@ revamped_ui_spin() {
 }
 
 revamped_ui_spin_wait() {
-  # shellcheck disable=SC2016
-  revamped_uw_loop='while kill -0 "$1" 2>/dev/null; do sleep 0.1; done'
+  revamped_uw_loop="while kill -0 \"\$1\" 2>/dev/null; do sleep 0.1; done"
   revamped_gum spin --spinner dot --spinner.foreground "${REVAMPED_UI_ACCENT}" --title.foreground "${REVAMPED_UI_TEXT}" --title "$1" -- sh -c "${revamped_uw_loop}" _ "$2" >&2
 }
 
@@ -232,7 +228,7 @@ revamped_ui_table() {
   if [ -n "${REVAMPED_UI_TEXT}" ]; then
     revamped_ut_line=$(printf '\342\224\200')
   fi
-  revamped_ut_body=$(revamped_ui_table_body "${revamped_ut_line}")
+  revamped_ut_body=$(revamped_ui_table_body "${revamped_ut_line}") || return
   revamped_gum style --border rounded --border-foreground "${REVAMPED_UI_MUTED}" --padding "0 1" -- "${revamped_ut_body}"
 }
 

@@ -1,12 +1,11 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034,SC2154
 
 # shellcheck source=test/sensible_helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 
 @test "sensible - the tmux version is read past a prefix and a suffix" {
   # Arrange
-  local script='for raw in "tmux 3.5a" "tmux next-3.6" "tmux 2.9" "tmux openbsd-7.5" "tmux master" ""; do printf "[%s]" "$(sensible_revamped_parse_version "${raw}")"; done'
+  local script="for raw in \"tmux 3.5a\" \"tmux next-3.6\" \"tmux 2.9\" \"tmux openbsd-7.5\" \"tmux master\" \"\"; do printf \"[%s]\" \"\$(sensible_revamped_parse_version \"\${raw}\")\"; done"
 
   # Act
   lib_run sensible "${script}"
@@ -17,7 +16,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 
 @test "sensible - versions compare by number, never as text" {
   # Arrange
-  local script='for pair in "3.5 3.2" "3.2 3.2" "3.10 3.9" "2.9 3.0" "3.1 3.2" "10.0 9.9" " 3.2" "3.2 " "x 3.2"; do set -- ${pair}; if sensible_revamped_version_ge "${1:-}" "${2:-}"; then printf y; else printf n; fi; done'
+  local script="for pair in \"3.5 3.2\" \"3.2 3.2\" \"3.10 3.9\" \"2.9 3.0\" \"3.1 3.2\" \"10.0 9.9\" \" 3.2\" \"3.2 \" \"x 3.2\"; do set -- \${pair}; if sensible_revamped_version_ge \"\${1:-}\" \"\${2:-}\"; then printf y; else printf n; fi; done"
 
   # Act
   lib_run sensible "${script}"
@@ -47,7 +46,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 
 @test "sensible - each terminal capability is known by program or by TERM" {
   # Arrange
-  local script='row() { for check in extended_keys osc52 cursor sixel hyperlink; do if "sensible_revamped_${check}_terminal"; then printf y; else printf n; fi; done; printf " "; }
+  local script="row() { for check in extended_keys osc52 cursor sixel hyperlink; do if \"sensible_revamped_\${check}_terminal\"; then printf y; else printf n; fi; done; printf \" \"; }
     SENSIBLE_REVAMPED_TERM=dumb SENSIBLE_REVAMPED_PROGRAM=ghostty row
     SENSIBLE_REVAMPED_TERM=dumb SENSIBLE_REVAMPED_PROGRAM=mintty row
     SENSIBLE_REVAMPED_TERM=xterm-256color SENSIBLE_REVAMPED_PROGRAM= row
@@ -56,7 +55,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
     SENSIBLE_REVAMPED_TERM=vte-256color SENSIBLE_REVAMPED_PROGRAM= row
     SENSIBLE_REVAMPED_TERM=mlterm SENSIBLE_REVAMPED_PROGRAM= row
     SENSIBLE_REVAMPED_TERM=alacritty SENSIBLE_REVAMPED_PROGRAM= row
-    SENSIBLE_REVAMPED_TERM=dumb SENSIBLE_REVAMPED_PROGRAM= row'
+    SENSIBLE_REVAMPED_TERM=dumb SENSIBLE_REVAMPED_PROGRAM= row"
 
   # Act
   lib_run sensible "${script}"
@@ -104,7 +103,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 
 @test "sensible - only an empty or screen default terminal counts as unset" {
   # Arrange
-  local script='for value in "" screen screen-256color xterm-256color tmux-256color; do if sensible_revamped_terminal_unset "${value}"; then printf y; else printf n; fi; done'
+  local script="for value in \"\" screen screen-256color xterm-256color tmux-256color; do if sensible_revamped_terminal_unset \"\${value}\"; then printf y; else printf n; fi; done"
 
   # Act
   lib_run sensible "${script}"
@@ -176,7 +175,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
   mkdir -p "${BATS_TEST_TMPDIR}/xdg/tmux" "${HOME}/.config/tmux"
   : >"${BATS_TEST_TMPDIR}/xdg/tmux/tmux.conf"
   : >"${HOME}/.config/tmux/tmux.conf"
-  local script='XDG_CONFIG_HOME="'"${BATS_TEST_TMPDIR}"'/xdg" sensible_revamped_config; XDG_CONFIG_HOME="'"${BATS_TEST_TMPDIR}"'/empty" sensible_revamped_config; XDG_CONFIG_HOME= sensible_revamped_config; rm -f "${HOME}/.config/tmux/tmux.conf"; sensible_revamped_config'
+  local script='XDG_CONFIG_HOME="'"${BATS_TEST_TMPDIR}"'/xdg" sensible_revamped_config; XDG_CONFIG_HOME="'"${BATS_TEST_TMPDIR}/empty\" sensible_revamped_config; XDG_CONFIG_HOME= sensible_revamped_config; rm -f \"\${HOME}/.config/tmux/tmux.conf\"; sensible_revamped_config"
 
   # Act
   lib_run sensible "${script}"
@@ -187,7 +186,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 
 @test "sensible - the tool path is quoted for sh, then for a tmux string, with hashes doubled" {
   # Arrange
-  local script='REVAMPED_LIB="/a b/it'"'"'s #1 \"x\" \$y/lib"; sensible_revamped_tool'
+  local script='REVAMPED_LIB="/a b/it'"'s #1 \\\"x\\\" \\\$y/lib\"; sensible_revamped_tool"
 
   # Act
   lib_run sensible "${script}"
@@ -203,7 +202,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
   has w mode-keys vi
   printf '%s\n' ',*:RGB' ',xterm*:extkeys' >"${FAKE}/opt/s.terminal-features"
   printf '0\n1\n' >"${FAKE}/clients"
-  local script='sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"; printf "[%s]" "${SENSIBLE_REVAMPED_O_g_history_limit}" "${SENSIBLE_REVAMPED_O_s_escape_time}" "${SENSIBLE_REVAMPED_O_w_mode_keys}" "${SENSIBLE_REVAMPED_O_s_terminal_features}" "${SENSIBLE_REVAMPED_O_g_base_index}" "${SENSIBLE_REVAMPED_O_clients}" "${SENSIBLE_REVAMPED_O_marks}"'
+  local script="sensible_revamped_read \"\${SENSIBLE_REVAMPED_READS}\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_O_g_history_limit}\" \"\${SENSIBLE_REVAMPED_O_s_escape_time}\" \"\${SENSIBLE_REVAMPED_O_w_mode_keys}\" \"\${SENSIBLE_REVAMPED_O_s_terminal_features}\" \"\${SENSIBLE_REVAMPED_O_g_base_index}\" \"\${SENSIBLE_REVAMPED_O_clients}\" \"\${SENSIBLE_REVAMPED_O_marks}\""
 
   # Act
   lib_run sensible "${script}"
@@ -219,7 +218,7 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
   has g history-limit 9000
   has w word-separators ' '
   : >"${FAKE}/unchained"
-  local script='sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"; printf "[%s]" "${SENSIBLE_REVAMPED_O_g_history_limit}" "${SENSIBLE_REVAMPED_O_w_word_separators}" "${SENSIBLE_REVAMPED_O_marks}"'
+  local script="sensible_revamped_read \"\${SENSIBLE_REVAMPED_READS}\"; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_O_g_history_limit}\" \"\${SENSIBLE_REVAMPED_O_w_word_separators}\" \"\${SENSIBLE_REVAMPED_O_marks}\""
 
   # Act
   lib_run sensible "${script}"
@@ -233,11 +232,12 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 @test "sensible - the terminal is the one tmux started in, since tmux hands a plugin its own TERM" {
   # Arrange
   printf '%s\n' 'COLORTERM=truecolor' 'TERM=xterm-kitty' 'TERM_PROGRAM=ghostty' 'TERM_PROGRAM_VERSION=1.2' >"${FAKE}/environment"
-  export TERM=tmux-256color TERM_PROGRAM=tmux
-  local script='sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"; sensible_revamped_terminal; printf "[%s]" "${SENSIBLE_REVAMPED_TERM}" "${SENSIBLE_REVAMPED_PROGRAM}" "${SENSIBLE_REVAMPED_O_marks}"'
+  local term=tmux-256color
+  local term_program=tmux
+  local script="sensible_revamped_read \"\${SENSIBLE_REVAMPED_READS}\"; sensible_revamped_terminal; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_TERM}\" \"\${SENSIBLE_REVAMPED_PROGRAM}\" \"\${SENSIBLE_REVAMPED_O_marks}\""
 
   # Act
-  lib_run sensible "${script}"
+  TERM="${term}" TERM_PROGRAM="${term_program}" lib_run sensible "${script}"
 
   # Assert
   [[ "${output}" == "[xterm-kitty][ghostty][ok]" ]]
@@ -246,11 +246,12 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
 @test "sensible - a server with no TERM of its own means no terminal is known, and no server means this shell's" {
   # Arrange
   printf '%s\n' 'HOME=/home/user' >"${FAKE}/environment"
-  export TERM=xterm-256color TERM_PROGRAM=WezTerm
-  local script='sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"; sensible_revamped_terminal; printf "[%s]" "${SENSIBLE_REVAMPED_TERM}" "${SENSIBLE_REVAMPED_PROGRAM}"; rm -f "'"${FAKE}"'/environment"; sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"; sensible_revamped_terminal; printf "[%s]" "${SENSIBLE_REVAMPED_TERM}" "${SENSIBLE_REVAMPED_PROGRAM}"'
+  local term=xterm-256color
+  local term_program=WezTerm
+  local script="sensible_revamped_read \"\${SENSIBLE_REVAMPED_READS}\"; sensible_revamped_terminal; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_TERM}\" \"\${SENSIBLE_REVAMPED_PROGRAM}\"; rm -f \"${FAKE}/environment\"; sensible_revamped_read \"\${SENSIBLE_REVAMPED_READS}\"; sensible_revamped_terminal; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_TERM}\" \"\${SENSIBLE_REVAMPED_PROGRAM}\""
 
   # Act
-  lib_run sensible "${script}"
+  TERM="${term}" TERM_PROGRAM="${term_program}" lib_run sensible "${script}"
 
   # Assert
   [[ "${output}" == "[][][xterm-256color][WezTerm]" ]]
@@ -260,8 +261,9 @@ source "${BATS_TEST_DIRNAME:-.}/sensible_helpers.bash"
   # Arrange
   has g @sensible_revamped_reload_key R
   has g @sensible_revamped_last_window_key a
-  export SENSIBLE_REVAMPED_LAST_WINDOW_KEY=b SENSIBLE_REVAMPED_KEYS=off
-  local script='sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"; sensible_revamped_settings; printf "[%s]" "${SENSIBLE_REVAMPED_S_keys}" "${SENSIBLE_REVAMPED_S_last_window_key}" "${SENSIBLE_REVAMPED_S_reload_key}"; unset SENSIBLE_REVAMPED_KEYS; sensible_revamped_settings; printf "[%s]" "${SENSIBLE_REVAMPED_S_keys}"'
+  export SENSIBLE_REVAMPED_LAST_WINDOW_KEY=b
+  export SENSIBLE_REVAMPED_KEYS=off
+  local script="sensible_revamped_read \"\${SENSIBLE_REVAMPED_READS}\"; sensible_revamped_settings; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_S_keys}\" \"\${SENSIBLE_REVAMPED_S_last_window_key}\" \"\${SENSIBLE_REVAMPED_S_reload_key}\"; unset SENSIBLE_REVAMPED_KEYS; sensible_revamped_settings; printf \"[%s]\" \"\${SENSIBLE_REVAMPED_S_keys}\""
 
   # Act
   lib_run sensible "${script}"
@@ -285,7 +287,7 @@ bind-key a last-window
 KEYS
   local want=$'C-n\tnext-window\nC-p\tprevious-window\nUp\tselect-pane -U\n\\\tmine\n#\tmine\n"\tsplit-window\nR\tx\nF5\tx\n\tskipped\na\tlast-window\nzz\tx'
   export WANT="${want}"
-  local script='sensible_revamped_held "${WANT}" | tr "\t" "|"'
+  local script="sensible_revamped_held \"\${WANT}\" | tr \"\\t\" \"|\""
 
   # Act
   lib_run sensible "${script}"
@@ -322,7 +324,7 @@ KEYS
 
 @test "sensible - a setting name comes from its long option" {
   # Arrange
-  local script='printf "[%s]" "$(sensible_revamped_setting_name --last-window-key)" "$(sensible_revamped_setting_name --keys)" "$(sensible_revamped_setting_name --nope)"'
+  local script="printf \"[%s]\" \"\$(sensible_revamped_setting_name --last-window-key)\" \"\$(sensible_revamped_setting_name --keys)\" \"\$(sensible_revamped_setting_name --nope)\""
 
   # Act
   lib_run sensible "${script}"

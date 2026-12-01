@@ -3,9 +3,9 @@
 [ -n "${REVAMPED_DOCTOR_LOADED:-}" ] && return 0
 REVAMPED_DOCTOR_LOADED=1
 
-# shellcheck source=SCRIPTDIR/ui.sh
+# shellcheck source=SCRIPTDIR/../lib/ui.sh
 . "${REVAMPED_LIB:?}/ui.sh"
-# shellcheck source=SCRIPTDIR/notify.sh
+# shellcheck source=SCRIPTDIR/../lib/notify.sh
 . "${REVAMPED_LIB:?}/notify.sh"
 
 REVAMPED_DOCTOR_ROWS=""
@@ -38,13 +38,13 @@ revamped_doctor_version() {
 
 revamped_doctor_flavor() {
   revamped_doctor_flavor_raw=$("$1" --version 2>&1 </dev/null) || :
-  revamped_doctor_flavor_text=$(printf '%s\n' "${revamped_doctor_flavor_raw}" | awk '/BusyBox|This is not GNU/ { print; found = 1; exit } NR == 1 { first = $0 } END { if (!found) print first }')
-  revamped_doctor_flavor_number=$(revamped_doctor_version "${revamped_doctor_flavor_text}")
+  revamped_doctor_flavor_text=$(printf '%s\n' "${revamped_doctor_flavor_raw}" | awk '/BusyBox|This is not GNU/ { print; found = 1; exit } NR == 1 { first = $0 } END { if (!found) print first }') || return
+  revamped_doctor_flavor_number=$(revamped_doctor_version "${revamped_doctor_flavor_text}") || return
   case "${revamped_doctor_flavor_text}" in
   *uutils*) revamped_doctor_flavor_name=uutils ;;
   *BusyBox*) revamped_doctor_flavor_name=busybox ;;
   *"This is not GNU"*) revamped_doctor_flavor_name=busybox revamped_doctor_flavor_number="" ;;
-  *"BSD grep"*) revamped_doctor_flavor_name=bsd revamped_doctor_flavor_number=$(revamped_doctor_version "${revamped_doctor_flavor_text%-FreeBSD}") ;;
+  *"BSD grep"*) revamped_doctor_flavor_name=bsd revamped_doctor_flavor_number=$(revamped_doctor_version "${revamped_doctor_flavor_text%-FreeBSD}") || return ;;
   *GNU* | *"(coreutils)"* | *"(diffutils)"*) revamped_doctor_flavor_name=gnu ;;
   *mawk*) revamped_doctor_flavor_name=mawk ;;
   *"awk version"* | *"(Darwin)"*) revamped_doctor_flavor_name=bsd ;;
@@ -81,8 +81,8 @@ revamped_doctor_core_tools() {
   for revamped_doctor_core_name in "$@"; do
     revamped_doctor_core_note=""
     if revamped_has_command "${revamped_doctor_core_name}"; then
-      revamped_doctor_core_path=$(command -v "${revamped_doctor_core_name}")
-      revamped_doctor_core_note=$(revamped_doctor_flavor "${revamped_doctor_core_path}")
+      revamped_doctor_core_path=$(command -v "${revamped_doctor_core_name}") || return
+      revamped_doctor_core_note=$(revamped_doctor_flavor "${revamped_doctor_core_path}") || return
     fi
     revamped_doctor_required "${revamped_doctor_core_name}" required "${revamped_doctor_core_note}"
   done
@@ -101,7 +101,7 @@ revamped_doctor_gum() {
   revamped_doctor_gum_note=""
   if revamped_has_command gum; then
     revamped_doctor_gum_raw=$(gum --version 2>/dev/null) || revamped_doctor_gum_raw=""
-    revamped_doctor_gum_note=$(revamped_doctor_version "${revamped_doctor_gum_raw}")
+    revamped_doctor_gum_note=$(revamped_doctor_version "${revamped_doctor_gum_raw}") || return
   fi
   revamped_doctor_tool gum "brew install gum, or the gum release for Linux" "${revamped_doctor_gum_note}" || :
 }
@@ -147,7 +147,7 @@ revamped_doctor_settings_odd() {
 }
 
 revamped_doctor_settings() {
-  revamped_doctor_settings_found=$(revamped_doctor_settings_odd "$1" "$2")
+  revamped_doctor_settings_found=$(revamped_doctor_settings_odd "$1" "$2") || return
   if [ -n "${revamped_doctor_settings_found}" ]; then
     revamped_doctor_line settings warn "unknown values: ${revamped_doctor_settings_found}"
     return 0
@@ -157,11 +157,11 @@ revamped_doctor_settings() {
 
 revamped_doctor_finish() {
   if revamped_ui_out; then
-    printf 'Tool\tState\tDetail\n%s' "${REVAMPED_DOCTOR_ROWS}" | revamped_ui_table
+    printf 'Tool\tState\tDetail\n%s' "${REVAMPED_DOCTOR_ROWS}" | revamped_ui_table || return
     if [ "${REVAMPED_DOCTOR_MISSING}" -gt 0 ]; then
-      revamped_ui_log ERROR "${REVAMPED_DOCTOR_MISSING} required tool(s) missing. install them and run ${REVAMPED_UI_NAME} doctor again."
+      revamped_ui_log ERROR "${REVAMPED_DOCTOR_MISSING} required tool(s) missing. install them and run ${REVAMPED_UI_NAME} doctor again." || return
     else
-      revamped_ui_done "Ready. Every tool ${REVAMPED_UI_NAME} needs is here."
+      revamped_ui_done "Ready. Every tool ${REVAMPED_UI_NAME} needs is here." || return
     fi
   fi
   return 0

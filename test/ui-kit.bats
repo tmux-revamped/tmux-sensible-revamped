@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
 
@@ -23,23 +22,21 @@ called() {
 
 kit() {
   local script="${BATS_TEST_TMPDIR}/kit.sh"
-  printf '[ -n "${ZSH_VERSION:-}" ] && emulate sh\nREVAMPED_LIB=%s\n. "${REVAMPED_LIB}/ui.sh"\nrevamped_ui_setup && %s\n' \
+  printf "[ -n \"\${ZSH_VERSION:-}\" ] && emulate sh\\nREVAMPED_LIB=%s\\n. \"\${REVAMPED_LIB}/ui.sh\"\\nrevamped_ui_setup && %s\\n" \
     "${REVAMPED_TESTS_DIR}/../lib" "$1" >"${script}"
-  # shellcheck disable=SC2086
   ${REVAMPED_TEST_SHELL:-sh} "${script}"
 }
 
 ui_call() {
   local script="${BATS_TEST_TMPDIR}/ui-call.sh"
-  printf '[ -n "${ZSH_VERSION:-}" ] && emulate sh\nREVAMPED_LIB=%s\n. "${REVAMPED_LIB}/ui.sh"\n%s\n' \
+  printf "[ -n \"\${ZSH_VERSION:-}\" ] && emulate sh\\nREVAMPED_LIB=%s\\n. \"\${REVAMPED_LIB}/ui.sh\"\\n%s\\n" \
     "${REVAMPED_TESTS_DIR}/../lib" "$1" >"${script}"
-  # shellcheck disable=SC2086
   ${REVAMPED_TEST_SHELL:-sh} "${script}"
 }
 
 @test "the kodougu theme is the default" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   run kit "${call}"
@@ -51,7 +48,7 @@ ui_call() {
 
 @test "the catppuccin-mocha theme uses mauve" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=catppuccin-mocha run kit "${call}"
@@ -63,7 +60,7 @@ ui_call() {
 
 @test "the catppuccin-latte theme uses its darker mauve" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=catppuccin-latte run kit "${call}"
@@ -75,7 +72,7 @@ ui_call() {
 
 @test "the dracula theme uses purple" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=dracula run kit "${call}"
@@ -87,7 +84,7 @@ ui_call() {
 
 @test "the nord theme uses frost blue" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=nord run kit "${call}"
@@ -99,7 +96,7 @@ ui_call() {
 
 @test "the gruvbox theme uses orange" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=gruvbox run kit "${call}"
@@ -111,7 +108,7 @@ ui_call() {
 
 @test "the tokyo-night theme uses blue" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=tokyo-night run kit "${call}"
@@ -123,7 +120,7 @@ ui_call() {
 
 @test "the mono theme draws a badge without colour" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_THEME=mono run kit "${call}"
@@ -135,7 +132,7 @@ ui_call() {
 
 @test "an unknown theme fails setup with the list of themes" {
   # Arrange
-  local call='printf "%s" "${REVAMPED_UI_PROBLEM}"'
+  local call="printf \"%s\" \"\${REVAMPED_UI_PROBLEM}\""
 
   # Act
   KODOUGU_THEME=solarized run ui_call "revamped_ui_setup || ${call}"
@@ -147,7 +144,7 @@ ui_call() {
 
 @test "KODOUGU_ACCENT replaces the accent" {
   # Arrange
-  local call='revamped_ui_badge "${REVAMPED_UI_ACCENT}" x'
+  local call="revamped_ui_badge \"\${REVAMPED_UI_ACCENT}\" x"
 
   # Act
   KODOUGU_ACCENT="#ABCDEF" run kit "${call}"
@@ -159,7 +156,7 @@ ui_call() {
 
 @test "a malformed accent fails setup" {
   # Arrange
-  local call='printf "%s" "${REVAMPED_UI_PROBLEM}"'
+  local call="printf \"%s\" \"\${REVAMPED_UI_PROBLEM}\""
 
   # Act
   KODOUGU_ACCENT="#12345" run ui_call "revamped_ui_setup || ${call}"
@@ -171,7 +168,7 @@ ui_call() {
 
 @test "NO_COLOR turns any theme into mono" {
   # Arrange
-  local call='printf "[%s]" "${REVAMPED_UI_ACCENT}"'
+  local call="printf \"[%s]\" \"\${REVAMPED_UI_ACCENT}\""
 
   # Act
   NO_COLOR=1 KODOUGU_THEME=nord run kit "${call}"

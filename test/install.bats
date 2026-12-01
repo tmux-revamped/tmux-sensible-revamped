@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031,SC2034
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -39,7 +38,7 @@ complete_words() {
   # Arrange
   local prefix="${BATS_TEST_TMPDIR}/prefix"
   make -s -C "${ROOT}" install PREFIX="${prefix}"
-  printf 'stale\n' >"${prefix}/share/sensible-revamped/lib/stale.sh"
+  PREFIX="${prefix}" printf 'stale\n' >"${prefix}/share/sensible-revamped/lib/stale.sh"
 
   # Act
   make -s -C "${ROOT}" install PREFIX="${prefix}"

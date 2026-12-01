@@ -3,7 +3,9 @@ import re
 import sys
 from pathlib import Path
 
-ARTIFACT = re.compile(r"\A\s*(done\s*[<>].*|[^()\s]+\)\s*;;|\)(\s+\S*>\S*)*\s*&?|.*\|\s*\\)\s*\Z")
+ARTIFACT = re.compile(
+    r"\A\s*(done\s*[<>].*|[^()\s]+\)\s*;;|\)(\s+\S*>\S*)*\s*&?|.*\|\s*\\)\s*\Z"
+)
 HEREDOC = re.compile(r"<<-?\s*'?([A-Za-z_][A-Za-z0-9_]*)'?\s*$")
 Counts = list[int | None]
 Line = tuple[str, int, int, str]
@@ -29,7 +31,9 @@ def merged_lines(paths: list[str], pattern: re.Pattern[str]) -> dict[str, Counts
             for file, data in run["coverage"].items():
                 key = relative_key(file, pattern)
                 if key is not None:
-                    add_counts(merged, key, data["lines"] if isinstance(data, dict) else data)
+                    add_counts(
+                        merged, key, data["lines"] if isinstance(data, dict) else data
+                    )
     return merged
 
 
@@ -63,13 +67,17 @@ def main(pattern: str, minimum: float, paths: list[str]) -> int:
     if not merged:
         sys.stderr.write(f"no covered files match {pattern}\n")
         return 1
-    lines = [line for key, counts in merged.items() for line in relevant_lines(key, counts)]
+    lines = [
+        line for key, counts in merged.items() for line in relevant_lines(key, counts)
+    ]
     misses = [line for line in lines if line[2] == 0]
     for key, number, _count, text in misses:
         sys.stdout.write(f"{key}:{number}: {text}\n")
     covered = len(lines) - len(misses)
     percent = 100.0 * covered / len(lines) if lines else 100.0
-    summary = f"covered {covered} of {len(lines)} lines ({percent:.2f}%), gate {minimum:.2f}%"
+    summary = (
+        f"covered {covered} of {len(lines)} lines ({percent:.2f}%), gate {minimum:.2f}%"
+    )
     sys.stdout.write(f"{summary}\n")
     return 1 if percent + 1e-9 < minimum else 0
 

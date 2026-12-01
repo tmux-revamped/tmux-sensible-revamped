@@ -1,12 +1,8 @@
 #!/bin/sh
-# shellcheck disable=SC2034
 
 [ -n "${SENSIBLE_REVAMPED_STATE_LOADED:-}" ] && return 0
 SENSIBLE_REVAMPED_STATE_LOADED=1
 
-SENSIBLE_REVAMPED_SETTINGS='keys	on
-last_window_key
-reload_key	'
 SENSIBLE_REVAMPED_NAMES='keys last_window_key reload_key'
 SENSIBLE_REVAMPED_S_keys='on'
 SENSIBLE_REVAMPED_S_last_window_key=''

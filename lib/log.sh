@@ -3,7 +3,7 @@
 [ -n "${REVAMPED_LOG_LOADED:-}" ] && return 0
 REVAMPED_LOG_LOADED=1
 
-# shellcheck source=SCRIPTDIR/tmux.sh
+# shellcheck source=SCRIPTDIR/../lib/tmux.sh
 . "${REVAMPED_LIB:?}/tmux.sh"
 
 REVAMPED_LOG_NS="${REVAMPED_LOG_NS:-tmux-plugin}"
@@ -31,14 +31,14 @@ revamped_log_rotate() {
   esac
   [ "${revamped_log_rotate_size}" -gt "${REVAMPED_LOG_MAX_SIZE}" ] || return 0
   tail -n "${REVAMPED_LOG_MAX_LINES}" "${REVAMPED_LOG_FILE}" >"${REVAMPED_LOG_FILE}.rotated" 2>/dev/null &&
-    mv -f "${REVAMPED_LOG_FILE}.rotated" "${REVAMPED_LOG_FILE}" 2>/dev/null
+    mv -f "${REVAMPED_LOG_FILE}.rotated" "${REVAMPED_LOG_FILE}" 2>/dev/null || :
   return 0
 }
 
 revamped_log_error() {
   [ -n "${2:-}" ] || return 0
   revamped_log_enabled || return 0
-  revamped_log_error_component=$(printf '%s' "${1:-unknown}" | tr -cd 'A-Za-z0-9_-')
+  revamped_log_error_component=$(printf '%s' "${1:-unknown}" | tr -cd 'A-Za-z0-9_-') || return 0
   mkdir -p "${REVAMPED_LOG_DIR}" 2>/dev/null || return 0
   [ -w "${REVAMPED_LOG_DIR}" ] || return 0
   revamped_log_error_time=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null) || return 0

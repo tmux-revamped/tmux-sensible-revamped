@@ -47,6 +47,69 @@ ci_state_run() {
   run sh "${SCRIPT}" octocat/member
 }
 
+ci_state_release_step() {
+  cat >"${WORK}/bin/gh" <<'GH'
+#!/bin/sh
+{ set +x; } 2>/dev/null
+printf '%s\n' "$*" >"${FAKE_GH}/handed"
+GH
+  chmod +x "${WORK}/bin/gh"
+  awk '/name: Release a green main, or recover a failed one/ { step = 1 }
+    code { sub(/^          /, ""); print }
+    step && /run: \|$/ { code = 1 }' \
+    "${BATS_TEST_DIRNAME}/../.github/workflows/ci.yml" >"${WORK}/step"
+  run env RESULTS="$1" REPO=octocat/member SHA=0123abc bash "${WORK}/step"
+  handed="$(cat "${FAKE_GH}/handed")"
+}
+
+@test "ci hands its commit to the release when every job passed" {
+  # Arrange
+  results="success success success success success"
+
+  # Act
+  ci_state_release_step "${results}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${handed}" == "workflow run release.yml --repo octocat/member --ref main -f sha=0123abc" ]]
+}
+
+@test "ci hands no commit to the release when a job was skipped" {
+  # Arrange
+  results="success success success skipped success"
+
+  # Act
+  ci_state_release_step "${results}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${handed}" == "workflow run release.yml --repo octocat/member --ref main" ]]
+}
+
+@test "ci hands no commit to the release when a job never got a runner" {
+  # Arrange
+  results="success success abandoned success success"
+
+  # Act
+  ci_state_release_step "${results}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${handed}" == "workflow run release.yml --repo octocat/member --ref main" ]]
+}
+
+@test "ci hands no commit to the release when a job failed" {
+  # Arrange
+  results="success failure cancelled success success"
+
+  # Act
+  ci_state_release_step "${results}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${handed}" == "workflow run release.yml --repo octocat/member --ref main" ]]
+}
+
 @test "a commit with no ci run reports none" {
   # Arrange
   ci_state_commit "feat: add a command"

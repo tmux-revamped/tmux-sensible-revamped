@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -13,10 +12,10 @@ setup() {
   stub_command osascript
   stub_command notify-send
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Darwin
+  local uname_s=Darwin
 
   # Act
-  lib_call notify revamped_notify_backend
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_backend
 
   # Assert
   [[ "${output}" = "osascript" ]]
@@ -27,10 +26,10 @@ setup() {
   stub_command osascript
   stub_command notify-send
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  lib_call notify revamped_notify_backend
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_backend
 
   # Assert
   [[ "${output}" = "notify-send" ]]
@@ -39,10 +38,10 @@ setup() {
 @test "notify.sh - backend is none without a notifier" {
   # Arrange
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  lib_call notify revamped_notify_backend
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_backend
 
   # Assert
   [[ "${output}" = "none" ]]
@@ -74,10 +73,10 @@ setup() {
   # Arrange
   stub_command osascript
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Darwin
+  local uname_s=Darwin
 
   # Act
-  lib_call notify revamped_notify_send 'Disk "x"' 'mount /Volumes/a\b "quoted"'
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_send 'Disk "x"' 'mount /Volumes/a\b "quoted"'
 
   # Assert
   actual="$(awk '{ line[NR] = $0 } END { print line[NR - 1] }' "${BATS_TEST_TMPDIR}/osascript.calls")"
@@ -90,24 +89,24 @@ setup() {
   # Arrange
   stub_command notify-send
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  lib_call notify revamped_notify_send -title body
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_send -title body
 
   # Assert
   expected="$(printf '%s\n%s\n%s' -- -title body)"
-  actual="$(stub_calls notify-send)"
+  actual="$(REVAMPED_TEST_UNAME_S="${uname_s}" stub_calls notify-send)"
   [[ "${actual}" == "${expected}" ]]
 }
 
 @test "notify.sh - send succeeds with no notifier" {
   # Arrange
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  lib_call notify revamped_notify_send title body
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_send title body
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -118,10 +117,10 @@ setup() {
   # Arrange
   stub_command notify-send
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  lib_call notify revamped_notify_if_enabled @cpu_revamped_notify title body
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_if_enabled @cpu_revamped_notify title body
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -132,14 +131,14 @@ setup() {
   # Arrange
   stub_command notify-send
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
-  tmux set-option -gq @cpu_revamped_notify 1
+  local uname_s=Linux
+  REVAMPED_TEST_UNAME_S="${uname_s}" tmux set-option -gq @cpu_revamped_notify 1
 
   # Act
-  lib_call notify revamped_notify_if_enabled @cpu_revamped_notify title body
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_if_enabled @cpu_revamped_notify title body
 
   # Assert
   expected="$(printf '%s\n%s\n%s' -- title body)"
-  actual="$(stub_calls notify-send)"
+  actual="$(REVAMPED_TEST_UNAME_S="${uname_s}" stub_calls notify-send)"
   [[ "${actual}" == "${expected}" ]]
 }

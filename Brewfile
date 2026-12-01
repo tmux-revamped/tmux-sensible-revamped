@@ -26,6 +26,8 @@ unless ENV.key?("CI")
   brew "shellcheck"
   brew "yamllint"
   brew "actionlint"
+  brew "ruff"
+  brew "jq"
   brew "gum"
   brew "vhs"
   brew "imagemagick"

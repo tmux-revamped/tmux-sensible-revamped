@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -70,6 +69,19 @@ setup() {
 
   # Assert
   [[ "${output}" = "bar" ]]
+}
+
+@test "tmux.sh - set inside a tick keeps the value for the rest of the tick" {
+  # Arrange
+  local script='REVAMPED_TICKER_PREFIX=probe; revamped_tmux_set @foo bar; revamped_ticker_get_option @foo none'
+
+  # Act
+  lib_run ticker "${script}"
+
+  # Assert
+  [[ "${output}" = "bar" ]]
+  actual="$(tmux_calls)"
+  [[ "${actual}" = "set-option -gq @foo bar" ]]
 }
 
 @test "tmux.sh - unset removes the option" {
@@ -235,4 +247,114 @@ setup() {
 
   # Assert
   [[ "${output}" == $'[a, b||line one\nline two]' ]]
+}
+
+@test "tmux.sh - fields reads every value in one call with newlines and backslashes escaped" {
+  # Arrange
+  printf 'line one\nline two' >"${REVAMPED_TEST_TMUX_DIR}/g.-._a"
+  printf 'C:\\new' >"${REVAMPED_TEST_TMUX_DIR}/g.-._b"
+  local format=$'#{@a}\t#{@b}\t#{@unset}'
+
+  # Act
+  lib_call tmux revamped_tmux_fields "${format}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == $'line one\\nline two\tC:\\\\new\t' ]]
+  actual="$(count_matching '^display-message' "${REVAMPED_TEST_TMUX_LOG}")"
+  [[ "${actual}" = "1" ]]
+}
+
+@test "tmux.sh - fields reads each value alone when one holds a tab" {
+  # Arrange
+  printf 'left\tright' >"${REVAMPED_TEST_TMUX_DIR}/g.-._a"
+  printf 'plain' >"${REVAMPED_TEST_TMUX_DIR}/g.-._b"
+  local format=$'#{@a}\t#{@b}'
+
+  # Act
+  lib_call tmux revamped_tmux_fields "${format}" %1
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == $'left\\tright\tplain' ]]
+  actual="$(count_matching '^display-message -p -t %1' "${REVAMPED_TEST_TMUX_LOG}")"
+  [[ "${actual}" = "3" ]]
+}
+
+@test "tmux.sh - fields gives every field empty when tmux fails" {
+  # Arrange
+  local fail=1
+
+  # Act
+  REVAMPED_TEST_TMUX_FAIL="${fail}" lib_call tmux revamped_tmux_fields $'#{@a}\t#{@b}\t#{@c}'
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  [[ "${output}" == $'\t\t' ]]
+}
+
+@test "tmux.sh - fields fails when awk cannot run" {
+  # Arrange
+  harness_hide awk
+
+  # Act
+  lib_call tmux revamped_tmux_fields '#{@a}'
+
+  # Assert
+  [[ "${status}" -eq 1 ]]
+}
+
+@test "tmux.sh - decode turns the escapes fields writes back into the characters" {
+  # Arrange
+  local script="revamped_tmux_decode 'a\nb\tc\\\\nd'; printf '[%s]' \"\${REVAMPED_TMUX_VALUE}\""
+
+  # Act
+  lib_run tmux "${script}"
+
+  # Assert
+  [[ "${output}" == $'[a\nb\tc\\nd]' ]]
+}
+
+@test "tmux.sh - decode keeps a value with no backslash as it is" {
+  # Arrange
+  local script="revamped_tmux_decode '50% used'; printf '[%s]' \"\${REVAMPED_TMUX_VALUE}\""
+
+  # Act
+  lib_run tmux "${script}"
+
+  # Assert
+  [[ "${output}" == "[50% used]" ]]
+}
+
+@test "tmux.sh - word keeps a value of one line as it is" {
+  # Arrange
+  local value='a\b c' script="revamped_tmux_word \"\${VALUE}\"; printf \"[%s]\" \"\${REVAMPED_TMUX_VALUE}\""
+
+  # Act
+  VALUE="${value}" lib_run tmux "${script}"
+
+  # Assert
+  [[ "${output}" == '[a\b c]' ]]
+}
+
+@test "tmux.sh - word puts a value of several lines on one line" {
+  # Arrange
+  local value=$'a\\b\tc\nd' script="revamped_tmux_word \"\${VALUE}\"; printf \"[%s]\" \"\${REVAMPED_TMUX_VALUE}\""
+
+  # Act
+  VALUE="${value}" lib_run tmux "${script}"
+
+  # Assert
+  [[ "${output}" == $'[revamped-lines:a\\\\b\tc\\nd]' ]]
+}
+
+@test "tmux.sh - unword gives back every value word took, a marked one and a trailing newline included" {
+  # Arrange
+  local value=$'a\\nb\tc\nd\n' script="for value in plain \"\${VALUE}\" \"revamped-lines:a\\\\b\"; do revamped_tmux_word \"\${value}\"; revamped_tmux_unword \"\${REVAMPED_TMUX_VALUE}\"; [ \"\${REVAMPED_TMUX_VALUE}\" != \"\${value}\" ] || printf \"same \"; done"
+
+  # Act
+  VALUE="${value}" lib_run tmux "${script}"
+
+  # Assert
+  [[ "${output}" == "same same same " ]]
 }

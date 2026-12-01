@@ -110,27 +110,27 @@ END {
   for (column = 1; column <= columns; column++) {
     total += width[column] + (column > 1 ? 3 : 0)
   }
-  room = width[columns]
-  if (limit > 0 && total > limit && limit - (total - room) >= least) {
-    room = limit - (total - room)
+  space = width[columns]
+  if (limit > 0 && total > limit && limit - (total - space) >= least) {
+    space = limit - (total - space)
     total = limit
   }
-  lead = pad(total - room)
+  lead = pad(total - space)
   for (row = 1; row <= NR; row++) {
-    count = split(rows[row], cell, "\t")
+    fields = split(rows[row], cell, "\t")
     line = ""
     for (column = 1; column < columns; column++) {
-      value = column <= count ? cell[column] : ""
+      value = column <= fields ? cell[column] : ""
       shown = plain(value)
-      colour = row == 1 ? acc : tint(value)
-      line = line paint(shown, colour, row == 1) pad(width[column] - columns_of(shown)) "   "
+      tone = row == 1 ? acc : tint(value)
+      line = line paint(shown, tone, row == 1) pad(width[column] - columns_of(shown)) "   "
     }
-    value = columns <= count ? cell[columns] : ""
-    colour = row == 1 ? acc : tint(value)
-    pieces = split(fold(plain(value), room), part, "\n")
-    print line paint(part[1], colour, row == 1) pad(room - columns_of(part[1]))
+    value = columns <= fields ? cell[columns] : ""
+    tone = row == 1 ? acc : tint(value)
+    pieces = split(fold(plain(value), space), part, "\n")
+    print line paint(part[1], tone, row == 1) pad(space - columns_of(part[1]))
     for (piece = 2; piece <= pieces; piece++) {
-      print lead paint(part[piece], colour, row == 1)
+      print lead paint(part[piece], tone, row == 1)
     }
     if (row == 1) {
       print paint(rule(total), mut, 0)

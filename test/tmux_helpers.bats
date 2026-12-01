@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 load "${BATS_TEST_DIRNAME:-.}/tmux_helpers.bash"
 
@@ -38,4 +37,20 @@ load "${BATS_TEST_DIRNAME:-.}/tmux_helpers.bash"
   # Assert
   [[ "${status}" -eq 1 ]]
   [[ -z "${output}" ]]
+}
+
+@test "tmux_helpers - teardown stops the test server when tmux is off the PATH" {
+  # Arrange
+  setup_tmux_server
+  local server_pid
+  server_pid="$(tmux display-message -p '#{pid}')"
+  local bare="${BATS_TEST_TMPDIR}/bare"
+  mkdir -p "${bare}"
+
+  # Act
+  PATH="${bare}" teardown_tmux_server
+
+  # Assert
+  run ps -p "${server_pid}"
+  [[ "${status}" -eq 1 ]]
 }

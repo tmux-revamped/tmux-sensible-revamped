@@ -14,16 +14,13 @@ harness_setup() {
 }
 
 lib_call() {
-  # shellcheck disable=SC2086
   run ${REVAMPED_TEST_SHELL:-sh} "${REVAMPED_TESTS_DIR}/call.sh" "$@"
 }
 
 lib_run() {
   local script="${BATS_TEST_TMPDIR}/lib-run.sh"
-  # shellcheck disable=SC2016
-  printf '[ -n "${ZSH_VERSION:-}" ] && emulate sh\nREVAMPED_LIB=%s\n. "${REVAMPED_LIB}/%s.sh"\n%s\n' \
+  printf "[ -n \"\${ZSH_VERSION:-}\" ] && emulate sh\\nREVAMPED_LIB=%s\\n. \"\${REVAMPED_LIB}/%s.sh\"\\n%s\\n" \
     "${REVAMPED_TESTS_DIR}/../lib" "$1" "$2" >"${script}"
-  # shellcheck disable=SC2086
   run ${REVAMPED_TEST_SHELL:-sh} "${script}"
 }
 
@@ -46,8 +43,7 @@ harness_hide() {
 
 stub_command() {
   mkdir -p "${BATS_TEST_TMPDIR}/stubs"
-  # shellcheck disable=SC2016
-  printf '#!/bin/sh\n{ set +x; } 2>/dev/null\nfor a in "$@"; do printf "%%s\\n" "$a"; done >>"%s"\n' "${BATS_TEST_TMPDIR}/$1.calls" >"${BATS_TEST_TMPDIR}/stubs/$1"
+  printf "#!/bin/sh\\n{ set +x; } 2>/dev/null\\nfor a in \"\$@\"; do printf \"%%s\\\\n\" \"\$a\"; done >>\"%s\"\\n" "${BATS_TEST_TMPDIR}/$1.calls" >"${BATS_TEST_TMPDIR}/stubs/$1"
   chmod +x "${BATS_TEST_TMPDIR}/stubs/$1"
 }
 

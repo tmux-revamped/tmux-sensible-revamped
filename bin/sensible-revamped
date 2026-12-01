@@ -1,11 +1,11 @@
 #!/bin/sh
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
-set -eu
+set -u
 
 sensible_revamped_self="$0"
 case "${sensible_revamped_self}" in
 */*) ;;
-*) sensible_revamped_self="$(command -v -- "${sensible_revamped_self}")" ;;
+*) sensible_revamped_self="$(command -v -- "${sensible_revamped_self}")" || exit ;;
 esac
 sensible_revamped_lib="$(cd "${sensible_revamped_self%/*}/../lib" && pwd)" || exit 1
 for sensible_revamped_inherited in $(env | sed -n -e 's/^\(REVAMPED_[A-Za-z0-9_]*\)=.*/\1/p' -e 's/^\(SENSIBLE_REVAMPED_[A-Za-z0-9_]*_LOADED\)=.*/\1/p'); do
@@ -17,25 +17,25 @@ done
 REVAMPED_LIB="${sensible_revamped_lib}"
 
 # shellcheck source=SCRIPTDIR/../lib/core.sh
-. "${REVAMPED_LIB}/core.sh"
+. "${REVAMPED_LIB}/core.sh" || exit
+# shellcheck source=SCRIPTDIR/../lib/state.sh
+. "${REVAMPED_LIB}/state.sh" || exit
 # shellcheck source=SCRIPTDIR/../lib/sensible.sh
-. "${REVAMPED_LIB}/sensible.sh"
+. "${REVAMPED_LIB}/sensible.sh" || exit
 
 sensible_revamped_interface() {
-  # shellcheck disable=SC2034
   REVAMPED_UI_NAME=sensible-revamped REVAMPED_UI_VERSION="${SENSIBLE_REVAMPED_VERSION}" REVAMPED_UI_TAGLINE="tmux defaults that leave your settings alone"
   if [ -n "${SENSIBLE_REVAMPED_ACCENT:-}" ]; then
-    # shellcheck disable=SC2034
     REVAMPED_UI_ACCENT_CHOICE="${SENSIBLE_REVAMPED_ACCENT}" REVAMPED_UI_ACCENT_NAME=SENSIBLE_REVAMPED_ACCENT
   fi
   # shellcheck source=SCRIPTDIR/../lib/cli.sh
-  . "${REVAMPED_LIB}/cli.sh"
+  . "${REVAMPED_LIB}/cli.sh" || return
   # shellcheck source=SCRIPTDIR/../lib/doctor.sh
   . "${REVAMPED_LIB}/doctor.sh"
 }
 
 sensible_revamped_usage() {
-  sensible_revamped_interface
+  sensible_revamped_interface || return
   revamped_cli_usage_error "$1"
 }
 
@@ -115,7 +115,7 @@ sensible_revamped_doctor_clipboard() {
 
 sensible_revamped_doctor_terminfo() {
   if revamped_has_command infocmp; then
-    sensible_revamped_doctor_terminfo_path=$(command -v infocmp)
+    sensible_revamped_doctor_terminfo_path=$(command -v infocmp) || return
     revamped_doctor_line infocmp ok "${sensible_revamped_doctor_terminfo_path}"
     return 0
   fi
@@ -123,7 +123,7 @@ sensible_revamped_doctor_terminfo() {
 }
 
 sensible_revamped_doctor_keys() {
-  sensible_revamped_plan
+  sensible_revamped_plan || return
   if [ -n "${SENSIBLE_REVAMPED_SKIPPED}" ]; then
     revamped_doctor_line keys warn "already bound and left alone: ${SENSIBLE_REVAMPED_SKIPPED}"
     return 0
@@ -132,40 +132,39 @@ sensible_revamped_doctor_keys() {
 }
 
 sensible_revamped_doctor_settings() {
-  # shellcheck disable=SC2154
   revamped_doctor_settings "${SENSIBLE_REVAMPED_KINDS}" "keys	${SENSIBLE_REVAMPED_S_keys}"
 }
 
 sensible_revamped_doctor() {
   revamped_doctor_tmux
   sensible_revamped_doctor_clipboard
-  sensible_revamped_doctor_terminfo
-  sensible_revamped_doctor_keys
-  sensible_revamped_doctor_settings
-  revamped_doctor_gum
-  revamped_doctor_core_tools awk sed grep tr
-  revamped_doctor_finish
+  sensible_revamped_doctor_terminfo || return
+  sensible_revamped_doctor_keys || return
+  sensible_revamped_doctor_settings || return
+  revamped_doctor_gum || return
+  revamped_doctor_core_tools awk sed grep tr || return
+  revamped_doctor_finish || return
   [ "${REVAMPED_DOCTOR_MISSING}" -eq 0 ] || exit 1
 }
 
 sensible_revamped_list() {
-  sensible_revamped_plan
+  sensible_revamped_plan || return
   if [ -n "${sensible_revamped_json}" ]; then
-    sensible_revamped_json
+    sensible_revamped_json || return
     return 0
   fi
   sensible_revamped_lines
 }
 
 sensible_revamped_apply_command() {
-  sensible_revamped_apply
-  sensible_revamped_sent=$(sensible_revamped_count)
+  sensible_revamped_apply || return
+  sensible_revamped_sent=$(sensible_revamped_count) || return
   printf 'Applied. %s commands went to tmux.\n' "${sensible_revamped_sent}"
 }
 
 sensible_revamped_menu() {
-  revamped_cli_require_terminal
-  sensible_revamped_choice=$(revamped_cli_menu "List the commands" "Apply them now" "Check this machine" "Help")
+  revamped_cli_require_terminal || return
+  sensible_revamped_choice=$(revamped_cli_menu "List the commands" "Apply them now" "Check this machine" "Help") || exit
   case "${sensible_revamped_choice}" in
   "List the commands") sensible_revamped_list ;;
   "Apply them now") sensible_revamped_apply_command ;;
@@ -187,18 +186,18 @@ sensible_revamped_dispatch() {
 
 sensible_revamped_known() {
   [ "$1" != --theme ] || return 0
-  sensible_revamped_known_name=$(sensible_revamped_setting_name "$1")
+  sensible_revamped_known_name=$(sensible_revamped_setting_name "$1") || return
   [ -n "${sensible_revamped_known_name}" ] || sensible_revamped_usage "unknown option '$1'"
 }
 
 sensible_revamped_set() {
-  sensible_revamped_set_upper=$(printf '%s\n' "$1" | tr '[:lower:]' '[:upper:]')
+  sensible_revamped_set_upper=$(printf '%s\n' "$1" | tr '[:lower:]' '[:upper:]') || return
   export "SENSIBLE_REVAMPED_${sensible_revamped_set_upper}=$2"
 }
 
 sensible_revamped_option() {
-  sensible_revamped_option_name=$(sensible_revamped_setting_name "$1")
-  [ -n "${sensible_revamped_option_name}" ] || sensible_revamped_usage "unknown option '$1'"
+  sensible_revamped_option_name=$(sensible_revamped_setting_name "$1") || return
+  [ -n "${sensible_revamped_option_name}" ] || sensible_revamped_usage "unknown option '$1'" || return
   sensible_revamped_set "${sensible_revamped_option_name}" "$2"
 }
 
@@ -214,19 +213,19 @@ sensible_revamped_main() {
     0:--json) sensible_revamped_json=1 ;;
     0:-h | 0:-V | 0:--help | 0:--version) set -- "$@" "${sensible_revamped_arg}" ;;
     0:--theme=*) sensible_revamped_theme="${sensible_revamped_arg#--theme=}" ;;
-    0:--*=*) sensible_revamped_option "${sensible_revamped_arg%%=*}" "${sensible_revamped_arg#*=}" ;;
+    0:--*=*) sensible_revamped_option "${sensible_revamped_arg%%=*}" "${sensible_revamped_arg#*=}" || return ;;
     0:--*)
-      sensible_revamped_known "${sensible_revamped_arg}"
-      [ "${sensible_revamped_left}" -gt 0 ] || sensible_revamped_usage "option '${sensible_revamped_arg}' needs a value"
+      sensible_revamped_known "${sensible_revamped_arg}" || return
+      [ "${sensible_revamped_left}" -gt 0 ] || sensible_revamped_usage "option '${sensible_revamped_arg}' needs a value" || return
       if [ "${sensible_revamped_arg}" = --theme ]; then
         sensible_revamped_theme="$1"
       else
-        sensible_revamped_option "${sensible_revamped_arg}" "$1"
+        sensible_revamped_option "${sensible_revamped_arg}" "$1" || return
       fi
       shift
       sensible_revamped_left=$((sensible_revamped_left - 1))
       ;;
-    0:-?*) sensible_revamped_usage "unknown option '${sensible_revamped_arg}'" ;;
+    0:-?*) sensible_revamped_usage "unknown option '${sensible_revamped_arg}'" || return ;;
     *) set -- "$@" "${sensible_revamped_arg}" ;;
     esac
   done
@@ -236,13 +235,13 @@ sensible_revamped_main() {
 sensible_revamped_run() {
   sensible_revamped_run_theme="$1"
   shift
-  [ -z "${sensible_revamped_json}" ] || [ "${1:-}" = list ] || sensible_revamped_usage "option '--json' works only with list"
+  [ -z "${sensible_revamped_json}" ] || [ "${1:-}" = list ] || sensible_revamped_usage "option '--json' works only with list" || return
   case "${1:-}" in
   apply) sensible_revamped_apply ;;
   resize-sync) sensible_revamped_resize_sync ;;
   *)
-    sensible_revamped_interface
-    revamped_cli_start "${sensible_revamped_run_theme}"
+    sensible_revamped_interface || return
+    revamped_cli_start "${sensible_revamped_run_theme}" || return
     sensible_revamped_dispatch "$@"
     ;;
   esac

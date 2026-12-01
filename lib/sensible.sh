@@ -3,11 +3,13 @@
 [ -n "${SENSIBLE_REVAMPED_SENSIBLE_LOADED:-}" ] && return 0
 SENSIBLE_REVAMPED_SENSIBLE_LOADED=1
 
-# shellcheck source=SCRIPTDIR/state.sh
+# shellcheck source=SCRIPTDIR/../lib/state.sh
 . "${REVAMPED_LIB:?}/state.sh"
-# shellcheck source=SCRIPTDIR/platform.sh
+# shellcheck source=SCRIPTDIR/../lib/platform.sh
 . "${REVAMPED_LIB}/platform.sh"
-# shellcheck source=SCRIPTDIR/command.sh
+# shellcheck source=SCRIPTDIR/../lib/tmux.sh
+. "${REVAMPED_LIB}/tmux.sh"
+# shellcheck source=SCRIPTDIR/../lib/command.sh
 . "${REVAMPED_LIB}/command.sh"
 
 sensible_revamped_parse_version() {
@@ -98,7 +100,7 @@ sensible_revamped_parse() {
 sensible_revamped_assign() {
   while IFS='	' read -r sensible_revamped_assign_key sensible_revamped_assign_value; do
     [ -n "${sensible_revamped_assign_key}" ] || continue
-    IFS= read -r "SENSIBLE_REVAMPED_O_${sensible_revamped_assign_key}" <<EOF
+    IFS= read -r "SENSIBLE_REVAMPED_O_${sensible_revamped_assign_key}" <<EOF || return
 ${sensible_revamped_assign_value}
 EOF
   done <<EOF
@@ -107,10 +109,10 @@ EOF
 }
 
 sensible_revamped_read() {
-  sensible_revamped_read_rows=$(sensible_revamped_stream "$1" | sensible_revamped_parse "$1")
-  sensible_revamped_assign "${sensible_revamped_read_rows}"
+  sensible_revamped_read_rows=$(sensible_revamped_stream "$1" | sensible_revamped_parse "$1") || return
+  sensible_revamped_assign "${sensible_revamped_read_rows}" || return
   [ "${SENSIBLE_REVAMPED_O_marks}" != ok ] || return 0
-  sensible_revamped_read_rows=$(sensible_revamped_stream_each "$1" | sensible_revamped_parse "$1")
+  sensible_revamped_read_rows=$(sensible_revamped_stream_each "$1" | sensible_revamped_parse "$1") || return
   sensible_revamped_assign "${sensible_revamped_read_rows}"
 }
 
@@ -131,7 +133,8 @@ sensible_revamped_settings() {
 
 sensible_revamped_emit() {
   for sensible_revamped_emit_arg in "$@"; do
-    SENSIBLE_REVAMPED_PLAN="${SENSIBLE_REVAMPED_PLAN}${sensible_revamped_emit_arg}
+    revamped_tmux_word "${sensible_revamped_emit_arg}"
+    SENSIBLE_REVAMPED_PLAN="${SENSIBLE_REVAMPED_PLAN}${REVAMPED_TMUX_VALUE}
 "
   done
   SENSIBLE_REVAMPED_PLAN="${SENSIBLE_REVAMPED_PLAN}
@@ -295,7 +298,7 @@ sensible_revamped_config() {
 }
 
 sensible_revamped_tool() {
-  sensible_revamped_tool_quoted=$(printf '%s\n' "${REVAMPED_LIB%/lib}/bin/sensible-revamped" | sed "s/'/'\\\\''/g")
+  sensible_revamped_tool_quoted=$(printf '%s\n' "${REVAMPED_LIB%/lib}/bin/sensible-revamped" | sed "s/'/'\\\\''/g") || return
   printf "'%s'\n" "${sensible_revamped_tool_quoted}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\$/\\$/g' -e 's/#/##/g'
 }
 
@@ -369,7 +372,7 @@ sensible_revamped_plan_session() {
 sensible_revamped_plan_resize() {
   if sensible_revamped_at_least 3.0; then
     sensible_revamped_controlled || sensible_revamped_default "${SENSIBLE_REVAMPED_O_w_aggressive_resize}" off setw -g aggressive-resize on
-    sensible_revamped_plan_resize_tool=$(sensible_revamped_tool)
+    sensible_revamped_plan_resize_tool=$(sensible_revamped_tool) || return
     sensible_revamped_emit set-hook -g "client-attached[${SENSIBLE_REVAMPED_HOOK_INDEX}]" "run-shell -b \"${sensible_revamped_plan_resize_tool} resize-sync\""
     sensible_revamped_emit set-hook -g "client-detached[${SENSIBLE_REVAMPED_HOOK_INDEX}]" "run-shell -b \"${sensible_revamped_plan_resize_tool} resize-sync\""
     return 0
@@ -383,7 +386,7 @@ sensible_revamped_plan_windows() {
   ! sensible_revamped_at_least 1.6 || sensible_revamped_default "${SENSIBLE_REVAMPED_O_w_pane_base_index}" 0 setw -g pane-base-index 1
   ! sensible_revamped_at_least 1.7 || sensible_revamped_default "${SENSIBLE_REVAMPED_O_g_renumber_windows}" off set -g renumber-windows on
   sensible_revamped_default "${SENSIBLE_REVAMPED_O_w_automatic_rename}" on setw -g automatic-rename on
-  sensible_revamped_plan_resize
+  sensible_revamped_plan_resize || return
   sensible_revamped_plan_windows_keys=$(sensible_revamped_mode_keys)
   sensible_revamped_default "${SENSIBLE_REVAMPED_O_w_mode_keys}" emacs setw -g mode-keys "${sensible_revamped_plan_windows_keys}"
 }
@@ -425,8 +428,7 @@ sensible_revamped_plan_copy() {
   fi
   revamped_is_macos || return 0
   revamped_has_command reattach-to-user-namespace || return 0
-  # shellcheck disable=SC2016
-  sensible_revamped_default "${SENSIBLE_REVAMPED_O_g_default_command}" "" set -g default-command 'reattach-to-user-namespace -l $SHELL'
+  sensible_revamped_default "${SENSIBLE_REVAMPED_O_g_default_command}" "" set -g default-command "reattach-to-user-namespace -l \$SHELL"
 }
 
 sensible_revamped_held() {
@@ -489,7 +491,7 @@ sensible_revamped_plan_keys() {
 ${SENSIBLE_REVAMPED_S_last_window_key}	last-window
 C-p	previous-window
 C-n	next-window
-${SENSIBLE_REVAMPED_S_reload_key}	tmux-sensible-revamped: reloaded")
+${SENSIBLE_REVAMPED_S_reload_key}	tmux-sensible-revamped: reloaded") || return
   SENSIBLE_REVAMPED_HELD="${sensible_revamped_plan_keys_bound%%	*}"
   SENSIBLE_REVAMPED_THEIRS="${sensible_revamped_plan_keys_bound#*	}"
   sensible_revamped_plan_prefix
@@ -504,21 +506,21 @@ ${SENSIBLE_REVAMPED_S_reload_key}	tmux-sensible-revamped: reloaded")
 
 sensible_revamped_plan() {
   sensible_revamped_plan_raw=$(tmux -V 2>/dev/null) || sensible_revamped_plan_raw=""
-  SENSIBLE_REVAMPED_TMUX=$(sensible_revamped_parse_version "${sensible_revamped_plan_raw}")
-  sensible_revamped_read "${SENSIBLE_REVAMPED_READS}"
+  SENSIBLE_REVAMPED_TMUX=$(sensible_revamped_parse_version "${sensible_revamped_plan_raw}") || return
+  sensible_revamped_read "${SENSIBLE_REVAMPED_READS}" || return
   sensible_revamped_terminal
   sensible_revamped_settings
   SENSIBLE_REVAMPED_PLAN="" SENSIBLE_REVAMPED_SKIPPED=""
   sensible_revamped_plan_terminal
   sensible_revamped_plan_server
   sensible_revamped_plan_session
-  sensible_revamped_plan_windows
+  sensible_revamped_plan_windows || return
   sensible_revamped_plan_copy
   sensible_revamped_plan_keys
 }
 
 sensible_revamped_plan_sync() {
-  sensible_revamped_read "${SENSIBLE_REVAMPED_RESIZE_READS}"
+  sensible_revamped_read "${SENSIBLE_REVAMPED_RESIZE_READS}" || return
   SENSIBLE_REVAMPED_PLAN=""
   if sensible_revamped_controlled; then
     [ -n "${SENSIBLE_REVAMPED_O_g__sensible_revamped_resize_saved}" ] || sensible_revamped_emit set -g "${SENSIBLE_REVAMPED_RESIZE_SAVED}" "${SENSIBLE_REVAMPED_O_w_aggressive_resize:-off}"
@@ -540,7 +542,8 @@ sensible_revamped_send() {
     fi
     [ -z "${sensible_revamped_send_sep}" ] || set -- "$@" "${sensible_revamped_send_sep}"
     sensible_revamped_send_sep=""
-    set -- "$@" "${sensible_revamped_send_line}"
+    revamped_tmux_unword "${sensible_revamped_send_line}" || return
+    set -- "$@" "${REVAMPED_TMUX_VALUE}"
   done <<PLAN
 ${SENSIBLE_REVAMPED_PLAN}
 PLAN
@@ -553,7 +556,8 @@ sensible_revamped_send_each() {
   set --
   while IFS= read -r sensible_revamped_send_each_line; do
     if [ -n "${sensible_revamped_send_each_line}" ]; then
-      set -- "$@" "${sensible_revamped_send_each_line}"
+      revamped_tmux_unword "${sensible_revamped_send_each_line}" || return
+      set -- "$@" "${REVAMPED_TMUX_VALUE}"
       continue
     fi
     [ "$#" -gt 0 ] || continue
@@ -566,35 +570,35 @@ PLAN
 }
 
 sensible_revamped_apply() {
-  sensible_revamped_plan
+  sensible_revamped_plan || return
   ! sensible_revamped_send || return 0
-  sensible_revamped_plan
+  sensible_revamped_plan || return
   sensible_revamped_send_each
 }
 
 sensible_revamped_resize_sync() {
-  sensible_revamped_plan_sync
+  sensible_revamped_plan_sync || return
   ! sensible_revamped_send || return 0
-  sensible_revamped_plan_sync
+  sensible_revamped_plan_sync || return
   sensible_revamped_send_each
 }
 
 sensible_revamped_lines() {
-  printf '%s' "${SENSIBLE_REVAMPED_PLAN}" | awk '$0 == "" && line != "" { print line; line = ""; next } $0 == "" { next } { line = (line == "" ? $0 : line " " $0) } END { if (line != "") { print line } }'
+  printf '%s' "${SENSIBLE_REVAMPED_PLAN}" | awk -v lines="${REVAMPED_TMUX_LINES}" 'index($0, lines) == 1 { $0 = substr($0, length(lines) + 1) } $0 == "" && line != "" { print line; line = ""; next } $0 == "" { next } { line = (line == "" ? $0 : line " " $0) } END { if (line != "") { print line } }'
 }
 
 sensible_revamped_json() {
-  printf '%s' "${SENSIBLE_REVAMPED_PLAN}" | awk '
-    function quote(s,    out, i, c) {
+  printf '%s' "${SENSIBLE_REVAMPED_PLAN}" | awk -v lines="${REVAMPED_TMUX_LINES}" '
+    function quote(s, kept,    out, i, c) {
       out = ""
       for (i = 1; i <= length(s); i++) {
         c = substr(s, i, 1)
-        if (c == "\\") { out = out "\\\\" } else if (c == "\"") { out = out "\\\"" } else { out = out c }
+        if (c == "\\" && !kept) { out = out "\\\\" } else if (c == "\"") { out = out "\\\"" } else { out = out c }
       }
       return "\"" out "\""
     }
     /^$/ { if (args != "") { rows = rows (rows == "" ? "" : ",") "[" args "]" } args = ""; next }
-    { args = args (args == "" ? "" : ",") quote($0) }
+    { args = args (args == "" ? "" : ",") (index($0, lines) == 1 ? quote(substr($0, length(lines) + 1), 1) : quote($0, 0)) }
     END {
       if (args != "") { rows = rows (rows == "" ? "" : ",") "[" args "]" }
       print "{\"commands\":[" rows "]}"
@@ -607,7 +611,7 @@ sensible_revamped_count() {
 }
 
 sensible_revamped_setting_name() {
-  sensible_revamped_setting_name_raw=$(printf '%s\n' "${1#--}" | tr '-' '_')
+  sensible_revamped_setting_name_raw=$(printf '%s\n' "${1#--}" | tr '-' '_') || return
   case " ${SENSIBLE_REVAMPED_NAMES} " in
   *" ${sensible_revamped_setting_name_raw} "*) printf '%s\n' "${sensible_revamped_setting_name_raw}" ;;
   *) printf '\n' ;;

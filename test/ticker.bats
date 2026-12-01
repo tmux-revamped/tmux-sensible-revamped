@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -29,7 +28,11 @@ store() {
 }
 
 tick_snippet() {
-  printf 'tick() { printf "tick\\n" >>"${TICK_LOG}"; }\n%s' "$1"
+  printf "tick() { printf \"tick\\\\n\" >>\"\${TICK_LOG}\"; }\\n%s" "$1"
+}
+
+failing_tick_snippet() {
+  printf "tick() { printf \"tick\\\\n\" >>\"\${TICK_LOG}\"; return 1; }\\n%s" "$1"
 }
 
 wait_for_file() {
@@ -43,85 +46,100 @@ wait_for_file() {
 
 @test "ticker.sh - run claims ownership for its pid" {
   # Arrange
-  export REVAMPED_TICKER_MAX_TICKS=1
-  script="$(tick_snippet 'revamped_ticker_run demo tick 4242')"
+  local ticker_max_ticks=1
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" tick_snippet 'revamped_ticker_run demo tick 4242')"
 
   # Act
-  lib_run ticker "${script}"
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
 
   # Assert
-  actual="$(stored @demo_ticker_pid)"
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" stored @demo_ticker_pid)"
   [[ "${actual}" = "4242" ]]
 }
 
 @test "ticker.sh - run stops at the tick limit and reports it still owns the ticker" {
   # Arrange
-  export REVAMPED_TICKER_MAX_TICKS=3
-  script="$(tick_snippet 'revamped_ticker_run demo tick 4242')"
+  local ticker_max_ticks=3
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" tick_snippet 'revamped_ticker_run demo tick 4242')"
 
   # Act
-  lib_run ticker "${script}"
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
 
   # Assert
   [[ "${status}" -eq 0 ]]
-  actual="$(ticks)"
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
+  [[ "${actual}" = "3" ]]
+}
+
+@test "ticker.sh - a failed tick does not stop the ticker" {
+  # Arrange
+  local ticker_max_ticks=3
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" failing_tick_snippet 'revamped_ticker_run demo tick 4242')"
+
+  # Act
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
   [[ "${actual}" = "3" ]]
 }
 
 @test "ticker.sh - run stops when another ticker takes over" {
   # Arrange
-  export REVAMPED_TICKER_MAX_TICKS=10
-  local script='hand_over() { tick; [ "$(grep -c tick "${TICK_LOG}")" -ge 2 ] && tmux set-option -gq @demo_ticker_pid other; return 0; }; revamped_ticker_run demo hand_over 4242'
-  script="$(tick_snippet "${script}")"
+  local ticker_max_ticks=10
+  local script="hand_over() { tick; [ \"\$(grep -c tick \"\${TICK_LOG}\")\" -ge 2 ] && tmux set-option -gq @demo_ticker_pid other; return 0; }; revamped_ticker_run demo hand_over 4242"
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" tick_snippet "${script}")"
 
   # Act
-  lib_run ticker "${script}"
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
 
   # Assert
   [[ "${status}" -eq 1 ]]
-  actual="$(ticks)"
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
   [[ "${actual}" = "2" ]]
 }
 
 @test "ticker.sh - run stops when the server is gone" {
   # Arrange
-  export REVAMPED_TICKER_MAX_TICKS=10 REVAMPED_TEST_TMUX_FAIL=1
-  script="$(tick_snippet 'revamped_ticker_run demo tick 4242')"
+  local ticker_max_ticks=10
+  export REVAMPED_TEST_TMUX_FAIL=1
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" tick_snippet 'revamped_ticker_run demo tick 4242')"
 
   # Act
-  lib_run ticker "${script}"
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
 
   # Assert
   [[ "${status}" -eq 1 ]]
-  actual="$(ticks)"
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
   [[ "${actual}" = "0" ]]
 }
 
 @test "ticker.sh - each tick sleeps for the interval" {
   # Arrange
-  export REVAMPED_TICKER_MAX_TICKS=2
-  store status-interval 3
-  script="$(tick_snippet 'revamped_ticker_run demo tick 4242')"
+  local ticker_max_ticks=2
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" store status-interval 3
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" tick_snippet 'revamped_ticker_run demo tick 4242')"
 
   # Act
-  lib_run ticker "${script}"
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
 
   # Assert
   expected="$(printf '3\n3')"
-  actual="$(stub_calls sleep)"
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" stub_calls sleep)"
   [[ "${actual}" == "${expected}" ]]
 }
 
 @test "ticker.sh - run sleeps for the plugin fallback interval" {
   # Arrange
-  export REVAMPED_TICKER_MAX_TICKS=1
-  script="$(tick_snippet 'revamped_ticker_run demo tick 4242 9')"
+  local ticker_max_ticks=1
+  script="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" tick_snippet 'revamped_ticker_run demo tick 4242 9')"
 
   # Act
-  lib_run ticker "${script}"
+  REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" lib_run ticker "${script}"
 
   # Assert
-  actual="$(stub_calls sleep)"
+  actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" stub_calls sleep)"
   [[ "${actual}" = "9" ]]
 }
 
@@ -195,10 +213,10 @@ wait_for_file() {
 @test "ticker.sh - minute wakes one second after the next minute starts" {
   # Arrange
   store @demo_interval minute
-  export REVAMPED_TEST_SECOND=45
+  local second=45
 
   # Act
-  lib_call ticker revamped_ticker_interval demo
+  REVAMPED_TEST_SECOND="${second}" lib_call ticker revamped_ticker_interval demo
 
   # Assert
   [[ "${output}" = "16" ]]
@@ -207,10 +225,10 @@ wait_for_file() {
 @test "ticker.sh - a leading zero second reads as decimal" {
   # Arrange
   store @demo_interval minute
-  export REVAMPED_TEST_SECOND=08
+  local second=08
 
   # Act
-  lib_call ticker revamped_ticker_interval demo
+  REVAMPED_TEST_SECOND="${second}" lib_call ticker revamped_ticker_interval demo
 
   # Assert
   [[ "${output}" = "53" ]]
@@ -219,10 +237,10 @@ wait_for_file() {
 @test "ticker.sh - an unreadable second still yields a full minute" {
   # Arrange
   store @demo_interval minute
-  export REVAMPED_TEST_SECOND=garbage
+  local second=garbage
 
   # Act
-  lib_call ticker revamped_ticker_interval demo
+  REVAMPED_TEST_SECOND="${second}" lib_call ticker revamped_ticker_interval demo
 
   # Assert
   [[ "${output}" = "61" ]]
@@ -231,7 +249,7 @@ wait_for_file() {
 @test "ticker.sh - start runs the script's daemon subcommand in the background" {
   # Arrange
   local script="${BATS_TEST_TMPDIR}/demo.sh" seen="${BATS_TEST_TMPDIR}/seen"
-  printf '#!/bin/sh\nprintf "%%s" "$1" >"%s"\n' "${seen}" >"${script}"
+  printf "#!/bin/sh\\nprintf \"%%s\" \"\$1\" >\"%s\"\\n" "${seen}" >"${script}"
   chmod +x "${script}"
 
   # Act
@@ -302,7 +320,7 @@ wait_for_file() {
 @test "ticker.sh - a write joins the publish batch once the publisher is loaded" {
   # Arrange
   export REVAMPED_TEST_TMUX_ARGV="${BATS_TEST_TMPDIR}/argv"
-  local script='. "${REVAMPED_LIB}/publish.sh"; revamped_ticker_set_option @gamma 3; revamped_publish_commit'
+  local script=". \"\${REVAMPED_LIB}/publish.sh\"; revamped_ticker_set_option @gamma 3; revamped_publish_commit"
 
   # Act
   lib_run ticker "${script}"
@@ -342,6 +360,32 @@ wait_for_file() {
   [[ "${output}" = "live" ]]
 }
 
+@test "ticker.sh - prefetch drops the snapshot when a value holds the field separator" {
+  # Arrange
+  store @demo_option_names " @a @b"
+  tmux_answer "$(printf '#{@a}\037#{@b}\037')" "$(printf '1\037x\0372\037')"
+  store @a live
+
+  # Act
+  lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch; revamped_ticker_get_option @a ""'
+
+  # Assert
+  [[ "${output}" = "live" ]]
+}
+
+@test "ticker.sh - prefetch drops the snapshot when a value holds the record separator" {
+  # Arrange
+  store @demo_option_names " @a"
+  tmux_answer "$(printf '#{@a}\037')" "$(printf 'x\036y\037')"
+  store @a live
+
+  # Act
+  lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch; revamped_ticker_get_option @a ""'
+
+  # Assert
+  [[ "${output}" = "live" ]]
+}
+
 @test "ticker.sh - prefetch with no learned names makes no display call" {
   # Arrange
   local script='REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch'
@@ -369,10 +413,10 @@ wait_for_file() {
 
 @test "ticker.sh - install keeps the date clock where the shell has no EPOCHSECONDS" {
   # Arrange
-  export REVAMPED_TEST_NOW=42
+  local now=42
 
   # Act
-  lib_run ticker '. "${REVAMPED_LIB}/cache.sh"; unset EPOCHSECONDS; revamped_ticker_install demo; revamped_cache_now'
+  REVAMPED_TEST_NOW="${now}" lib_run ticker ". \"\${REVAMPED_LIB}/cache.sh\"; unset EPOCHSECONDS; revamped_ticker_install demo; revamped_cache_now"
 
   # Assert
   [[ "${output}" = "42" ]]
@@ -380,10 +424,10 @@ wait_for_file() {
 
 @test "ticker.sh - install reads the clock from EPOCHSECONDS where the shell has it" {
   # Arrange
-  export REVAMPED_TEST_NOW=42
+  local now=42
 
   # Act
-  lib_run ticker '. "${REVAMPED_LIB}/cache.sh"; EPOCHSECONDS="${EPOCHSECONDS:-1700000000}"; revamped_ticker_install demo; revamped_cache_now'
+  REVAMPED_TEST_NOW="${now}" lib_run ticker ". \"\${REVAMPED_LIB}/cache.sh\"; EPOCHSECONDS=\"\${EPOCHSECONDS:-1700000000}\"; revamped_ticker_install demo; revamped_cache_now"
 
   # Assert
   [[ "${output}" != "42" ]]
@@ -406,7 +450,7 @@ wait_for_file() {
   export REVAMPED_TEST_UNAME_LOG="${BATS_TEST_TMPDIR}/uname.log"
 
   # Act
-  lib_run ticker '. "${REVAMPED_LIB}/platform.sh"; revamped_ticker_install demo'
+  lib_run ticker ". \"\${REVAMPED_LIB}/platform.sh\"; revamped_ticker_install demo"
 
   # Assert
   actual="$(count_matching '^-s$' "${REVAMPED_TEST_UNAME_LOG}")"

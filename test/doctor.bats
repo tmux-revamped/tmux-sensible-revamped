@@ -1,5 +1,4 @@
 #!/usr/bin/env bats
-# shellcheck disable=SC2016,SC2030,SC2031
 
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
@@ -113,10 +112,10 @@ flavor() {
 
 @test "doctor - a silent tool on macOS reads as bsd" {
   # Arrange
-  export REVAMPED_TEST_UNAME_S=Darwin
+  local uname_s=Darwin
 
   # Act
-  flavor plain ""
+  REVAMPED_TEST_UNAME_S="${uname_s}" flavor plain ""
 
   # Assert
   [[ "${output}" == "bsd" ]]
@@ -124,10 +123,10 @@ flavor() {
 
 @test "doctor - a silent tool on Linux reads as unknown" {
   # Arrange
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  flavor plain ""
+  REVAMPED_TEST_UNAME_S="${uname_s}" flavor plain ""
 
   # Assert
   [[ "${output}" == "unknown" ]]
@@ -135,11 +134,12 @@ flavor() {
 
 @test "doctor - a warn row is drawn in the warning colour where gum draws" {
   # Arrange
-  export REVAMPED_TEST_GUM=1 REVAMPED_TEST_GUM_LOG="${BATS_TEST_TMPDIR}/gum.log"
+  export REVAMPED_TEST_GUM=1
+  export REVAMPED_TEST_GUM_LOG="${BATS_TEST_TMPDIR}/gum.log"
   harness_hide osascript notify-send
 
   # Act
-  lib_run cli 'revamped_cli_start "" && . "${REVAMPED_LIB}/doctor.sh" && revamped_doctor_notifier && printf "%s" "${REVAMPED_DOCTOR_ROWS}"'
+  lib_run cli "revamped_cli_start \"\" && . \"\${REVAMPED_LIB}/doctor.sh\" && revamped_doctor_notifier && printf \"%s\" \"\${REVAMPED_DOCTOR_ROWS}\""
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -151,10 +151,10 @@ flavor() {
   stub_command osascript
   stub_command notify-send
   harness_hide osascript notify-send
-  export REVAMPED_TEST_UNAME_S=Linux
+  local uname_s=Linux
 
   # Act
-  lib_run cli 'revamped_cli_start "" && . "${REVAMPED_LIB}/doctor.sh" && revamped_doctor_notifier && printf "%s" "${REVAMPED_DOCTOR_ROWS}"'
+  REVAMPED_TEST_UNAME_S="${uname_s}" lib_run cli "revamped_cli_start \"\" && . \"\${REVAMPED_LIB}/doctor.sh\" && revamped_doctor_notifier && printf \"%s\" \"\${REVAMPED_DOCTOR_ROWS}\""
 
   # Assert
   [[ "${status}" -eq 0 ]]
@@ -163,7 +163,7 @@ flavor() {
 
 @test "doctor - the settings row names each value outside what its kind lists" {
   # Arrange
-  local script='kinds=$(printf "edges\ton off\nmode\tswap insert\ntimeout\tnumber\nwidth\tnumber 1 200"); values=$(printf "edges\tyes\nmode\tswap\ntimeout\t10s\nwidth\t0\nmenu_key\tM-x\nlive\t"); revamped_doctor_settings "${kinds}" "${values}"'
+  local script="kinds=\$(printf \"edges\\ton off\\nmode\\tswap insert\\ntimeout\\tnumber\\nwidth\\tnumber 1 200\"); values=\$(printf \"edges\\tyes\\nmode\\tswap\\ntimeout\\t10s\\nwidth\\t0\\nmenu_key\\tM-x\\nlive\\t\"); revamped_doctor_settings \"\${kinds}\" \"\${values}\""
 
   # Act
   lib_run doctor "${script}"
@@ -175,7 +175,7 @@ flavor() {
 
 @test "doctor - the settings row is ok for known words, numbers in range with leading zeros, empty values and settings of no kind" {
   # Arrange
-  local script='kinds=$(printf "edges\ton off\nmode\tswap insert\ntimeout\tnumber\nwidth\tnumber 1 200"); values=$(printf "edges\toff\nmode\tinsert\ntimeout\t007\nwidth\t0200\nmenu_key\tanything at all\nlive\t\nno-separator"); revamped_doctor_settings "${kinds}" "${values}"'
+  local script="kinds=\$(printf \"edges\\ton off\\nmode\\tswap insert\\ntimeout\\tnumber\\nwidth\\tnumber 1 200\"); values=\$(printf \"edges\\toff\\nmode\\tinsert\\ntimeout\\t007\\nwidth\\t0200\\nmenu_key\\tanything at all\\nlive\\t\\nno-separator\"); revamped_doctor_settings \"\${kinds}\" \"\${values}\""
 
   # Act
   lib_run doctor "${script}"
@@ -187,7 +187,7 @@ flavor() {
 
 @test "doctor - a number above its range, or under a lower bound given alone, is named" {
   # Arrange
-  local script='revamped_doctor_settings "$(printf "width\tnumber 1 200\nspeed\tnumber 1\nlines\tnumber 1")" "$(printf "width\t201\nspeed\t0\nlines\t90000")"'
+  local script="revamped_doctor_settings \"\$(printf \"width\\tnumber 1 200\\nspeed\\tnumber 1\\nlines\\tnumber 1\")\" \"\$(printf \"width\\t201\\nspeed\\t0\\nlines\\t90000\")\""
 
   # Act
   lib_run doctor "${script}"

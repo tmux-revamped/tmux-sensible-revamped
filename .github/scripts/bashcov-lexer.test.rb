@@ -28,6 +28,14 @@ NESTED_AWK = <<~'SH'
   }')"
 SH
 
+JOINED_AWK = <<~'SH'
+  REVAMPED_TMUX_RAW="${raw}" awk "${REVAMPED_TMUX_CODEC}"'
+    BEGIN {
+      printf "%s\n", ENVIRON["REVAMPED_TMUX_RAW"]
+    }
+  ' || status=$?
+SH
+
 CLOSING_QUOTE_LINE = <<~'SH'
   median() {
     printf '%s\n' "$1" | awk '
@@ -93,6 +101,15 @@ coverage = lexed(NESTED_AWK, substitution_ran)
 check.call("an awk program opened inside a command substitution shares its hit", coverage[1..2], [1, 1])
 
 # Arrange
+joined_ran = { 1 => 1, 5 => 1 }
+
+# Act
+coverage = lexed(JOINED_AWK, joined_ran)
+
+# Assert
+check.call("an awk program joined to a double-quoted string shares its hit", coverage[1..3], [1, 1, 1])
+
+# Arrange
 nothing_ran = {}
 
 # Act
@@ -102,7 +119,7 @@ coverage = lexed(CLOSING_QUOTE_LINE, nothing_ran)
 check.call("a lone closing quote opens no new string", coverage[4..6], [nil, nil, nil])
 
 if failures.empty?
-  puts format("bashcov %<version>s lexer: 6 checks passed", version: Bashcov::VERSION)
+  puts format("bashcov %<version>s lexer: 7 checks passed", version: Bashcov::VERSION)
   exit 0
 end
 warn format("bashcov %<version>s lexer:", version: Bashcov::VERSION)

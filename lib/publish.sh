@@ -3,7 +3,7 @@
 [ -n "${REVAMPED_PUBLISH_LOADED:-}" ] && return 0
 REVAMPED_PUBLISH_LOADED=1
 
-# shellcheck source=SCRIPTDIR/tmux.sh
+# shellcheck source=SCRIPTDIR/../lib/tmux.sh
 . "${REVAMPED_LIB:?}/tmux.sh"
 
 REVAMPED_PUBLISH_BATCH=""
@@ -25,6 +25,12 @@ revamped_publish_replace() {
     esac
   done
   revamped_publish_replace_out="${revamped_publish_replace_out}${revamped_publish_replace_rest}"
+}
+
+revamped_publish_format() {
+  revamped_publish_format_spec="$1"
+  shift
+  LC_ALL=C awk -v spec="${revamped_publish_format_spec}" 'BEGIN { printf spec, ARGV[1], ARGV[2], ARGV[3], ARGV[4], ARGV[5], ARGV[6] }' "$@"
 }
 
 revamped_publish_escape() {
