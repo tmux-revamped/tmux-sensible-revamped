@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.1](https://github.com/tmux-revamped/tmux-sensible-revamped/compare/v3.1.0...v3.1.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* meet the family's lint and test rules ([8c4053e](https://github.com/tmux-revamped/tmux-sensible-revamped/commit/8c4053e10b3fb2e5af254c0d84a82681f46dab7a))
+
 # [3.1.0](https://github.com/tmux-revamped/tmux-sensible-revamped/compare/v3.0.0...v3.1.0) (2026-11-19)
 
 
