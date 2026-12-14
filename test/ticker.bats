@@ -54,7 +54,7 @@ wait_for_file() {
 
   # Assert
   actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" stored @demo_ticker_pid)"
-  [[ "${actual}" = "4242" ]]
+  [[ "${actual}" == "4242" ]]
 }
 
 @test "ticker.sh - run stops at the tick limit and reports it still owns the ticker" {
@@ -68,7 +68,7 @@ wait_for_file() {
   # Assert
   [[ "${status}" -eq 0 ]]
   actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
-  [[ "${actual}" = "3" ]]
+  [[ "${actual}" == "3" ]]
 }
 
 @test "ticker.sh - a failed tick does not stop the ticker" {
@@ -82,7 +82,7 @@ wait_for_file() {
   # Assert
   [[ "${status}" -eq 0 ]]
   actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
-  [[ "${actual}" = "3" ]]
+  [[ "${actual}" == "3" ]]
 }
 
 @test "ticker.sh - run stops when another ticker takes over" {
@@ -97,7 +97,7 @@ wait_for_file() {
   # Assert
   [[ "${status}" -eq 1 ]]
   actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
-  [[ "${actual}" = "2" ]]
+  [[ "${actual}" == "2" ]]
 }
 
 @test "ticker.sh - run stops when the server is gone" {
@@ -112,7 +112,7 @@ wait_for_file() {
   # Assert
   [[ "${status}" -eq 1 ]]
   actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" ticks)"
-  [[ "${actual}" = "0" ]]
+  [[ "${actual}" == "0" ]]
 }
 
 @test "ticker.sh - each tick sleeps for the interval" {
@@ -140,7 +140,7 @@ wait_for_file() {
 
   # Assert
   actual="$(REVAMPED_TICKER_MAX_TICKS="${ticker_max_ticks}" stub_calls sleep)"
-  [[ "${actual}" = "9" ]]
+  [[ "${actual}" == "9" ]]
 }
 
 @test "ticker.sh - the interval follows status-interval" {
@@ -151,7 +151,7 @@ wait_for_file() {
   lib_call ticker revamped_ticker_interval
 
   # Assert
-  [[ "${output}" = "7" ]]
+  [[ "${output}" == "7" ]]
 }
 
 @test "ticker.sh - a missing interval falls back to the default" {
@@ -162,7 +162,7 @@ wait_for_file() {
   lib_call ticker revamped_ticker_interval "${prefix}"
 
   # Assert
-  [[ "${output}" = "5" ]]
+  [[ "${output}" == "5" ]]
 }
 
 @test "ticker.sh - a zero interval falls back to the default" {
@@ -173,7 +173,7 @@ wait_for_file() {
   lib_call ticker revamped_ticker_interval
 
   # Assert
-  [[ "${output}" = "5" ]]
+  [[ "${output}" == "5" ]]
 }
 
 @test "ticker.sh - a plugin interval option wins over the fallback" {
@@ -184,7 +184,7 @@ wait_for_file() {
   lib_call ticker revamped_ticker_interval demo 9
 
   # Assert
-  [[ "${output}" = "11" ]]
+  [[ "${output}" == "11" ]]
 }
 
 @test "ticker.sh - the fallback applies when the plugin sets no interval" {
@@ -195,7 +195,7 @@ wait_for_file() {
   lib_call ticker revamped_ticker_interval demo "${fallback}"
 
   # Assert
-  [[ "${output}" = "9" ]]
+  [[ "${output}" == "9" ]]
 }
 
 @test "ticker.sh - an invalid plugin interval falls back to status-interval" {
@@ -207,7 +207,7 @@ wait_for_file() {
   lib_call ticker revamped_ticker_interval demo
 
   # Assert
-  [[ "${output}" = "4" ]]
+  [[ "${output}" == "4" ]]
 }
 
 @test "ticker.sh - minute wakes one second after the next minute starts" {
@@ -219,7 +219,7 @@ wait_for_file() {
   REVAMPED_TEST_SECOND="${second}" lib_call ticker revamped_ticker_interval demo
 
   # Assert
-  [[ "${output}" = "16" ]]
+  [[ "${output}" == "16" ]]
 }
 
 @test "ticker.sh - a leading zero second reads as decimal" {
@@ -231,7 +231,7 @@ wait_for_file() {
   REVAMPED_TEST_SECOND="${second}" lib_call ticker revamped_ticker_interval demo
 
   # Assert
-  [[ "${output}" = "53" ]]
+  [[ "${output}" == "53" ]]
 }
 
 @test "ticker.sh - an unreadable second still yields a full minute" {
@@ -243,7 +243,7 @@ wait_for_file() {
   REVAMPED_TEST_SECOND="${second}" lib_call ticker revamped_ticker_interval demo
 
   # Assert
-  [[ "${output}" = "61" ]]
+  [[ "${output}" == "61" ]]
 }
 
 @test "ticker.sh - start runs the script's daemon subcommand in the background" {
@@ -258,7 +258,7 @@ wait_for_file() {
   # Assert
   wait_for_file "${seen}"
   actual="$(cat "${seen}")"
-  [[ "${actual}" = "daemon" ]]
+  [[ "${actual}" == "daemon" ]]
 }
 
 @test "ticker.sh - start detaches the daemon from the caller's stdin" {
@@ -273,7 +273,7 @@ wait_for_file() {
   # Assert
   wait_for_file "${done_marker}"
   actual="$(cat "${done_marker}")"
-  [[ "${actual}" = "done" ]]
+  [[ "${actual}" == "done" ]]
 }
 
 @test "ticker.sh - an option is read from tmux once and its name is learned" {
@@ -284,11 +284,11 @@ wait_for_file() {
   lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_get_option @alpha fallback; revamped_ticker_get_option @alpha fallback'
 
   # Assert
-  [[ "${output}" = "$(printf 'one\none')" ]]
+  [[ "${output}" == "$(printf 'one\none')" ]]
   actual="$(count_matching '^show-option -gqv @alpha$' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "1" ]]
+  [[ "${actual}" == "1" ]]
   actual="$(stored @demo_option_names)"
-  [[ "${actual}" = " @alpha" ]]
+  [[ "${actual}" == " @alpha" ]]
 }
 
 @test "ticker.sh - an empty option returns the default" {
@@ -299,7 +299,7 @@ wait_for_file() {
   lib_run ticker "REVAMPED_TICKER_PREFIX=demo; revamped_ticker_get_option @empty ${default}"
 
   # Assert
-  [[ "${output}" = "fallback" ]]
+  [[ "${output}" == "fallback" ]]
 }
 
 @test "ticker.sh - a write reaches tmux and the memory copy" {
@@ -310,11 +310,11 @@ wait_for_file() {
   lib_run ticker "${script}"
 
   # Assert
-  [[ "${output}" = "two" ]]
+  [[ "${output}" == "two" ]]
   actual="$(count_matching '^show-option -gqv @beta$' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "0" ]]
+  [[ "${actual}" == "0" ]]
   actual="$(stored @beta)"
-  [[ "${actual}" = "two" ]]
+  [[ "${actual}" == "two" ]]
 }
 
 @test "ticker.sh - a write joins the publish batch once the publisher is loaded" {
@@ -328,7 +328,7 @@ wait_for_file() {
   # Assert
   [[ "${status}" -eq 0 ]]
   actual="$(cat "${REVAMPED_TEST_TMUX_ARGV}")"
-  [[ "${actual}" = "set-option|-gq|@gamma|3" ]]
+  [[ "${actual}" == "set-option|-gq|@gamma|3" ]]
 }
 
 @test "ticker.sh - prefetch reads every learned option in one call" {
@@ -340,11 +340,11 @@ wait_for_file() {
   lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch; revamped_ticker_get_option @a ""; revamped_ticker_get_option @b ""'
 
   # Assert
-  [[ "${output}" = "$(printf '1\n2 two')" ]]
+  [[ "${output}" == "$(printf '1\n2 two')" ]]
   actual="$(count_matching '^display-message' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "1" ]]
+  [[ "${actual}" == "1" ]]
   actual="$(count_matching '^show-option -gqv @a$' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "0" ]]
+  [[ "${actual}" == "0" ]]
 }
 
 @test "ticker.sh - prefetch drops the snapshot when fields are missing" {
@@ -357,7 +357,7 @@ wait_for_file() {
   lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch; revamped_ticker_get_option @a ""'
 
   # Assert
-  [[ "${output}" = "live" ]]
+  [[ "${output}" == "live" ]]
 }
 
 @test "ticker.sh - prefetch drops the snapshot when a value holds the field separator" {
@@ -370,7 +370,7 @@ wait_for_file() {
   lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch; revamped_ticker_get_option @a ""'
 
   # Assert
-  [[ "${output}" = "live" ]]
+  [[ "${output}" == "live" ]]
 }
 
 @test "ticker.sh - prefetch drops the snapshot when a value holds the record separator" {
@@ -383,7 +383,7 @@ wait_for_file() {
   lib_run ticker 'REVAMPED_TICKER_PREFIX=demo; revamped_ticker_prefetch; revamped_ticker_get_option @a ""'
 
   # Assert
-  [[ "${output}" = "live" ]]
+  [[ "${output}" == "live" ]]
 }
 
 @test "ticker.sh - prefetch with no learned names makes no display call" {
@@ -395,7 +395,7 @@ wait_for_file() {
 
   # Assert
   actual="$(count_matching '^display-message' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "0" ]]
+  [[ "${actual}" == "0" ]]
 }
 
 @test "ticker.sh - install routes option reads through the snapshot" {
@@ -406,32 +406,20 @@ wait_for_file() {
   lib_run ticker 'revamped_ticker_install demo; revamped_tmux_get @alpha ""; revamped_tmux_get @alpha ""'
 
   # Assert
-  [[ "${output}" = "$(printf 'one\none')" ]]
+  [[ "${output}" == "$(printf 'one\none')" ]]
   actual="$(count_matching '^show-option -gqv @alpha$' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "1" ]]
+  [[ "${actual}" == "1" ]]
 }
 
-@test "ticker.sh - install keeps the date clock where the shell has no EPOCHSECONDS" {
+@test "ticker.sh - install reads the date clock where the shell sets EPOCHSECONDS" {
   # Arrange
   local now=42
 
   # Act
-  REVAMPED_TEST_NOW="${now}" lib_run ticker ". \"\${REVAMPED_LIB}/cache.sh\"; unset EPOCHSECONDS; revamped_ticker_install demo; revamped_cache_now"
+  REVAMPED_TEST_NOW="${now}" lib_run ticker ". \"\${REVAMPED_LIB}/cache.sh\"; EPOCHSECONDS=1700000000; revamped_ticker_install demo; revamped_cache_now"
 
   # Assert
-  [[ "${output}" = "42" ]]
-}
-
-@test "ticker.sh - install reads the clock from EPOCHSECONDS where the shell has it" {
-  # Arrange
-  local now=42
-
-  # Act
-  REVAMPED_TEST_NOW="${now}" lib_run ticker ". \"\${REVAMPED_LIB}/cache.sh\"; EPOCHSECONDS=\"\${EPOCHSECONDS:-1700000000}\"; revamped_ticker_install demo; revamped_cache_now"
-
-  # Assert
-  [[ "${output}" != "42" ]]
-  [[ "${output}" =~ ^[0-9]+$ ]]
+  [[ "${output}" == "42" ]]
 }
 
 @test "ticker.sh - a second write to an option replaces the first" {

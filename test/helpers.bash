@@ -31,7 +31,7 @@ harness_hide() {
   local IFS=:
   for dir in ${PATH}; do
     [[ -d "${dir}" ]] || continue
-    [[ "${dir}" = "${REVAMPED_TESTS_DIR}/bin" ]] && continue
+    [[ "${dir}" == "${REVAMPED_TESTS_DIR}/bin" ]] && continue
     ln -s "${dir}"/* "${farm}/" 2>/dev/null || :
   done
   unset IFS

@@ -16,7 +16,7 @@ setup() {
 
   # Assert
   [[ "${status}" -eq 0 ]]
-  [[ "${output}" = "fallback" ]]
+  [[ "${output}" == "fallback" ]]
   expected="$(printf 'show-option -gqv @absent\nshow-option -gq @absent')"
   actual="$(tmux_calls)"
   [[ "${actual}" == "${expected}" ]]
@@ -30,9 +30,9 @@ setup() {
   lib_call tmux revamped_tmux_get @set fallback
 
   # Assert
-  [[ "${output}" = "value" ]]
+  [[ "${output}" == "value" ]]
   actual="$(sed -n '$p' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "show-option -gqv @set" ]]
+  [[ "${actual}" == "show-option -gqv @set" ]]
 }
 
 @test "tmux.sh - get keeps an option explicitly set to empty" {
@@ -44,7 +44,7 @@ setup() {
 
   # Assert
   [[ "${status}" -eq 0 ]]
-  [[ "${output}" = "" ]]
+  [[ "${output}" == "" ]]
 }
 
 @test "tmux.sh - get with no default queries once" {
@@ -55,9 +55,9 @@ setup() {
   lib_call tmux revamped_tmux_get "${option}"
 
   # Assert
-  [[ "${output}" = "" ]]
+  [[ "${output}" == "" ]]
   actual="$(tmux_calls)"
-  [[ "${actual}" = "show-option -gqv @absent" ]]
+  [[ "${actual}" == "show-option -gqv @absent" ]]
 }
 
 @test "tmux.sh - set then get round-trips the value" {
@@ -68,7 +68,7 @@ setup() {
   lib_call tmux revamped_tmux_get @foo other
 
   # Assert
-  [[ "${output}" = "bar" ]]
+  [[ "${output}" == "bar" ]]
 }
 
 @test "tmux.sh - set inside a tick keeps the value for the rest of the tick" {
@@ -79,9 +79,9 @@ setup() {
   lib_run ticker "${script}"
 
   # Assert
-  [[ "${output}" = "bar" ]]
+  [[ "${output}" == "bar" ]]
   actual="$(tmux_calls)"
-  [[ "${actual}" = "set-option -gq @foo bar" ]]
+  [[ "${actual}" == "set-option -gq @foo bar" ]]
 }
 
 @test "tmux.sh - unset removes the option" {
@@ -105,7 +105,7 @@ setup() {
   lib_call tmux revamped_tmux_get_window @win fallback
 
   # Assert
-  [[ "${output}" = "value" ]]
+  [[ "${output}" == "value" ]]
 }
 
 @test "tmux.sh - an unset window option falls back to the default" {
@@ -116,7 +116,7 @@ setup() {
   lib_call tmux revamped_tmux_get_window "${option}" fallback
 
   # Assert
-  [[ "${output}" = "fallback" ]]
+  [[ "${output}" == "fallback" ]]
 }
 
 @test "tmux.sh - a pane option round-trips without a target" {
@@ -127,7 +127,7 @@ setup() {
   lib_call tmux revamped_tmux_get_pane @pane fallback
 
   # Assert
-  [[ "${output}" = "value" ]]
+  [[ "${output}" == "value" ]]
 }
 
 @test "tmux.sh - a pane option round-trips with a target" {
@@ -138,9 +138,9 @@ setup() {
   lib_call tmux revamped_tmux_get_pane @pane fallback %1
 
   # Assert
-  [[ "${output}" = "other" ]]
+  [[ "${output}" == "other" ]]
   actual="$(sed -n '$p' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "show-option -pqv -t %1 @pane" ]]
+  [[ "${actual}" == "show-option -pqv -t %1 @pane" ]]
 }
 
 @test "tmux.sh - current pane asks for the pane id" {
@@ -151,9 +151,9 @@ setup() {
   lib_call tmux revamped_tmux_current_pane
 
   # Assert
-  [[ "${output}" = "%3" ]]
+  [[ "${output}" == "%3" ]]
   actual="$(tmux_calls)"
-  [[ "${actual}" = "display-message -p #{pane_id}" ]]
+  [[ "${actual}" == "display-message -p #{pane_id}" ]]
 }
 
 @test "tmux.sh - current window asks for the window id" {
@@ -164,7 +164,7 @@ setup() {
   lib_call tmux revamped_tmux_current_window
 
   # Assert
-  [[ "${output}" = "@2" ]]
+  [[ "${output}" == "@2" ]]
 }
 
 @test "tmux.sh - pane count reads the window's pane count" {
@@ -175,9 +175,9 @@ setup() {
   lib_call tmux revamped_tmux_pane_count
 
   # Assert
-  [[ "${output}" = "2" ]]
+  [[ "${output}" == "2" ]]
   actual="$(tmux_calls)"
-  [[ "${actual}" = "display-message -p #{window_panes}" ]]
+  [[ "${actual}" == "display-message -p #{window_panes}" ]]
 }
 
 @test "tmux.sh - pane width passes the target pane" {
@@ -188,9 +188,9 @@ setup() {
   lib_call tmux revamped_tmux_pane_width %1
 
   # Assert
-  [[ "${output}" = "80" ]]
+  [[ "${output}" == "80" ]]
   actual="$(tmux_calls)"
-  [[ "${actual}" = "display-message -p -t %1 #{pane_width}" ]]
+  [[ "${actual}" == "display-message -p -t %1 #{pane_width}" ]]
 }
 
 @test "tmux.sh - pane height without a target reads the current pane" {
@@ -201,7 +201,7 @@ setup() {
   lib_call tmux revamped_tmux_pane_height
 
   # Assert
-  [[ "${output}" = "24" ]]
+  [[ "${output}" == "24" ]]
 }
 
 @test "tmux.sh - window width reads the window" {
@@ -212,7 +212,7 @@ setup() {
   lib_call tmux revamped_tmux_window_width
 
   # Assert
-  [[ "${output}" = "200" ]]
+  [[ "${output}" == "200" ]]
 }
 
 @test "tmux.sh - window height reads the window" {
@@ -223,7 +223,7 @@ setup() {
   lib_call tmux revamped_tmux_window_height
 
   # Assert
-  [[ "${output}" = "50" ]]
+  [[ "${output}" == "50" ]]
 }
 
 @test "tmux.sh - a failing display-message falls back to zero" {
@@ -234,7 +234,7 @@ setup() {
   lib_call tmux revamped_tmux_pane_width %1
 
   # Assert
-  [[ "${output}" = "0" ]]
+  [[ "${output}" == "0" ]]
 }
 
 @test "tmux stub - display-message expands the options a test stored" {
@@ -262,7 +262,7 @@ setup() {
   [[ "${status}" -eq 0 ]]
   [[ "${output}" == $'line one\\nline two\tC:\\\\new\t' ]]
   actual="$(count_matching '^display-message' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "1" ]]
+  [[ "${actual}" == "1" ]]
 }
 
 @test "tmux.sh - fields reads each value alone when one holds a tab" {
@@ -278,7 +278,7 @@ setup() {
   [[ "${status}" -eq 0 ]]
   [[ "${output}" == $'left\\tright\tplain' ]]
   actual="$(count_matching '^display-message -p -t %1' "${REVAMPED_TEST_TMUX_LOG}")"
-  [[ "${actual}" = "3" ]]
+  [[ "${actual}" == "3" ]]
 }
 
 @test "tmux.sh - fields gives every field empty when tmux fails" {

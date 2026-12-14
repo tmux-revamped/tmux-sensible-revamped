@@ -16,7 +16,7 @@ setup() {
   REVAMPED_TEST_UNAME_S="${uname_s}" lib_call platform revamped_platform_os
 
   # Assert
-  [[ "${output}" = "Linux" ]]
+  [[ "${output}" == "Linux" ]]
 }
 
 @test "platform.sh - arch reports what uname -m says" {
@@ -27,18 +27,18 @@ setup() {
   REVAMPED_TEST_UNAME_M="${uname_m}" lib_call platform revamped_platform_arch
 
   # Assert
-  [[ "${output}" = "aarch64" ]]
+  [[ "${output}" == "aarch64" ]]
 }
 
 @test "platform.sh - os reports unknown when uname fails" {
   # Arrange
-  export REVAMPED_TEST_UNAME_FAIL=1
+  local uname_fail=1
 
   # Act
-  lib_call platform revamped_platform_os
+  REVAMPED_TEST_UNAME_FAIL="${uname_fail}" lib_call platform revamped_platform_os
 
   # Assert
-  [[ "${output}" = "unknown" ]]
+  [[ "${output}" == "unknown" ]]
 }
 
 @test "platform.sh - macOS is Darwin and nothing else" {
@@ -130,9 +130,9 @@ setup() {
   REVAMPED_TEST_UNAME_S="${uname_s}" REVAMPED_TEST_UNAME_M="${uname_m}" lib_run platform 'revamped_is_macos; revamped_is_linux; revamped_is_bsd; revamped_is_apple_silicon; revamped_platform_os'
 
   # Assert
-  actual="$(REVAMPED_TEST_UNAME_S="${uname_s}" REVAMPED_TEST_UNAME_M="${uname_m}" count_matching '^-s$' "${REVAMPED_TEST_UNAME_LOG}")"
+  actual="$(count_matching '^-s$' "${REVAMPED_TEST_UNAME_LOG}")"
   [[ "${actual}" -eq 1 ]]
-  actual="$(REVAMPED_TEST_UNAME_S="${uname_s}" REVAMPED_TEST_UNAME_M="${uname_m}" count_matching '^-m$' "${REVAMPED_TEST_UNAME_LOG}")"
+  actual="$(count_matching '^-m$' "${REVAMPED_TEST_UNAME_LOG}")"
   [[ "${actual}" -eq 1 ]]
 }
 

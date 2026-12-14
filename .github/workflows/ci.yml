@@ -79,11 +79,11 @@ jobs:
       - name: Install ShellCheck
         env:
           GH_TOKEN: ${{ github.token }}
-          SUM: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+          SUM: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
         run: |
           set -euo pipefail
-          gh release download v0.11.0 --repo koalaman/shellcheck \
-            --pattern 'shellcheck-v0.11.0.linux.x86_64.tar.xz' \
+          gh release download v0.12.0 --repo koalaman/shellcheck \
+            --pattern 'shellcheck-v0.12.0.linux.x86_64.tar.xz' \
             --output shellcheck.tar.xz
           echo "${SUM}  shellcheck.tar.xz" | sha256sum -c -
           tar -xJf shellcheck.tar.xz --strip-components=1 \

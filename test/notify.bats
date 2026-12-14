@@ -18,7 +18,7 @@ setup() {
   REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_backend
 
   # Assert
-  [[ "${output}" = "osascript" ]]
+  [[ "${output}" == "osascript" ]]
 }
 
 @test "notify.sh - backend is notify-send on Linux even when osascript exists" {
@@ -32,7 +32,7 @@ setup() {
   REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_backend
 
   # Assert
-  [[ "${output}" = "notify-send" ]]
+  [[ "${output}" == "notify-send" ]]
 }
 
 @test "notify.sh - backend is none without a notifier" {
@@ -44,7 +44,7 @@ setup() {
   REVAMPED_TEST_UNAME_S="${uname_s}" lib_call notify revamped_notify_backend
 
   # Assert
-  [[ "${output}" = "none" ]]
+  [[ "${output}" == "none" ]]
 }
 
 @test "notify.sh - enabled is false while the option is unset" {
@@ -80,9 +80,9 @@ setup() {
 
   # Assert
   actual="$(awk '{ line[NR] = $0 } END { print line[NR - 1] }' "${BATS_TEST_TMPDIR}/osascript.calls")"
-  [[ "${actual}" = 'Disk "x"' ]]
+  [[ "${actual}" == 'Disk "x"' ]]
   actual="$(sed -n '$p' "${BATS_TEST_TMPDIR}/osascript.calls")"
-  [[ "${actual}" = 'mount /Volumes/a\b "quoted"' ]]
+  [[ "${actual}" == 'mount /Volumes/a\b "quoted"' ]]
 }
 
 @test "notify.sh - send ends notify-send options before the title" {
@@ -96,7 +96,7 @@ setup() {
 
   # Assert
   expected="$(printf '%s\n%s\n%s' -- -title body)"
-  actual="$(REVAMPED_TEST_UNAME_S="${uname_s}" stub_calls notify-send)"
+  actual="$(stub_calls notify-send)"
   [[ "${actual}" == "${expected}" ]]
 }
 
@@ -139,6 +139,6 @@ setup() {
 
   # Assert
   expected="$(printf '%s\n%s\n%s' -- title body)"
-  actual="$(REVAMPED_TEST_UNAME_S="${uname_s}" stub_calls notify-send)"
+  actual="$(stub_calls notify-send)"
   [[ "${actual}" == "${expected}" ]]
 }

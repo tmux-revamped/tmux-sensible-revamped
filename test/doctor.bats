@@ -134,12 +134,12 @@ flavor() {
 
 @test "doctor - a warn row is drawn in the warning colour where gum draws" {
   # Arrange
-  export REVAMPED_TEST_GUM=1
-  export REVAMPED_TEST_GUM_LOG="${BATS_TEST_TMPDIR}/gum.log"
-  harness_hide osascript notify-send
+  local gum=1
+  local gum_log="${BATS_TEST_TMPDIR}/gum.log"
+  REVAMPED_TEST_GUM="${gum}" harness_hide osascript notify-send
 
   # Act
-  lib_run cli "revamped_cli_start \"\" && . \"\${REVAMPED_LIB}/doctor.sh\" && revamped_doctor_notifier && printf \"%s\" \"\${REVAMPED_DOCTOR_ROWS}\""
+  REVAMPED_TEST_GUM="${gum}" REVAMPED_TEST_GUM_LOG="${gum_log}" lib_run cli "revamped_cli_start \"\" && . \"\${REVAMPED_LIB}/doctor.sh\" && revamped_doctor_notifier && printf \"%s\" \"\${REVAMPED_DOCTOR_ROWS}\""
 
   # Assert
   [[ "${status}" -eq 0 ]]

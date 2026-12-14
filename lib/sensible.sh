@@ -109,10 +109,12 @@ EOF
 }
 
 sensible_revamped_read() {
-  sensible_revamped_read_rows=$(sensible_revamped_stream "$1" | sensible_revamped_parse "$1") || return
+  sensible_revamped_read_raw=$(sensible_revamped_stream "$1") || sensible_revamped_read_raw=""
+  sensible_revamped_read_rows=$(printf '%s\n' "${sensible_revamped_read_raw}" | sensible_revamped_parse "$1") || return
   sensible_revamped_assign "${sensible_revamped_read_rows}" || return
   [ "${SENSIBLE_REVAMPED_O_marks}" != ok ] || return 0
-  sensible_revamped_read_rows=$(sensible_revamped_stream_each "$1" | sensible_revamped_parse "$1") || return
+  sensible_revamped_read_raw=$(sensible_revamped_stream_each "$1") || sensible_revamped_read_raw=""
+  sensible_revamped_read_rows=$(printf '%s\n' "${sensible_revamped_read_raw}" | sensible_revamped_parse "$1") || return
   sensible_revamped_assign "${sensible_revamped_read_rows}"
 }
 
@@ -223,7 +225,8 @@ sensible_revamped_iterm() {
 }
 
 sensible_revamped_terminfo_rgb() {
-  infocmp -x "$1" 2>/dev/null | grep -qE 'RGB|Tc'
+  sensible_revamped_terminfo_rgb_info=$(infocmp -x "$1" 2>/dev/null) || sensible_revamped_terminfo_rgb_info=""
+  printf '%s\n' "${sensible_revamped_terminfo_rgb_info}" | grep -qE 'RGB|Tc'
 }
 
 sensible_revamped_truecolor() {
@@ -432,7 +435,8 @@ sensible_revamped_plan_copy() {
 }
 
 sensible_revamped_held() {
-  tmux list-keys 2>/dev/null | SENSIBLE_REVAMPED_WANT="$1" awk -v quote="${SENSIBLE_REVAMPED_QUOTE}" '
+  sensible_revamped_held_keys=$(tmux list-keys 2>/dev/null) || sensible_revamped_held_keys=""
+  printf '%s' "${sensible_revamped_held_keys}" | SENSIBLE_REVAMPED_WANT="$1" awk -v quote="${SENSIBLE_REVAMPED_QUOTE}" '
     BEGIN {
       count = split(ENVIRON["SENSIBLE_REVAMPED_WANT"], pair, "\n")
       for (i = 1; i <= count; i++) { split(pair[i], field, "\t"); want[i] = field[1]; ours[i] = field[2] }

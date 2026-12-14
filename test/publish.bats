@@ -20,7 +20,7 @@ sent() {
   lib_call publish revamped_publish_pad "${value}" 4
 
   # Assert
-  [[ "${output}" = "  9%" ]]
+  [[ "${output}" == "  9%" ]]
 }
 
 @test "publish.sh - pad counts a multibyte character once" {
@@ -31,7 +31,7 @@ sent() {
   lib_call publish revamped_publish_pad "${value}" 5
 
   # Assert
-  [[ "${output}" = " 45°C" ]]
+  [[ "${output}" == " 45°C" ]]
 }
 
 @test "publish.sh - pad with zero width returns the value unchanged" {
@@ -42,7 +42,7 @@ sent() {
   lib_call publish revamped_publish_pad "${value}" 0
 
   # Assert
-  [[ "${output}" = "9%" ]]
+  [[ "${output}" == "9%" ]]
 }
 
 @test "publish.sh - pad never cuts a wider value" {
@@ -53,7 +53,7 @@ sent() {
   lib_call publish revamped_publish_pad "${value}" 2
 
   # Assert
-  [[ "${output}" = "100%" ]]
+  [[ "${output}" == "100%" ]]
 }
 
 @test "publish.sh - pad treats a non-numeric width as zero" {
@@ -64,7 +64,7 @@ sent() {
   lib_call publish revamped_publish_pad "${value}" wide
 
   # Assert
-  [[ "${output}" = "9%" ]]
+  [[ "${output}" == "9%" ]]
 }
 
 @test "publish.sh - chars counts characters, not bytes" {
@@ -75,7 +75,7 @@ sent() {
   lib_call publish revamped_publish_chars "${value}"
 
   # Assert
-  [[ "${output}" = "2" ]]
+  [[ "${output}" == "2" ]]
 }
 
 @test "publish.sh - chars counts a character whose later bytes are below 0xA0 once" {
@@ -91,13 +91,13 @@ sent() {
 
 @test "publish.sh - chars keeps the caller's locale" {
   # Arrange
-  export LC_ALL=POSIX
+  local lc_all=POSIX
 
   # Act
-  lib_run publish "revamped_publish_chars ab >/dev/null; printf \"%s\\n\" \"\${LC_ALL}\""
+  LC_ALL="${lc_all}" lib_run publish "revamped_publish_chars ab >/dev/null; printf \"%s\\n\" \"\${LC_ALL}\""
 
   # Assert
-  [[ "${output}" = "POSIX" ]]
+  [[ "${output}" == "POSIX" ]]
 }
 
 @test "publish.sh - chars leaves LC_ALL unset when the caller had none" {
@@ -108,7 +108,7 @@ sent() {
   lib_run publish "revamped_publish_chars ab >/dev/null; printf \"%s\\n\" \"\${LC_ALL-unset}\""
 
   # Assert
-  [[ "${output}" = "unset" ]]
+  [[ "${output}" == "unset" ]]
 }
 
 @test "publish.sh - chars and escape need no external command" {
@@ -119,7 +119,7 @@ sent() {
   lib_run publish 'revamped_publish_chars 45°C; printf " "; revamped_publish_escape "#x"'
 
   # Assert
-  [[ "${output}" = "4 ##x" ]]
+  [[ "${output}" == "4 ##x" ]]
 }
 
 @test "publish.sh - width is zero by default" {
@@ -130,7 +130,7 @@ sent() {
   lib_call publish revamped_publish_width cpu_revamped percentage "${natural}"
 
   # Assert
-  [[ "${output}" = "0" ]]
+  [[ "${output}" == "0" ]]
 }
 
 @test "publish.sh - fixed width uses the natural maximum" {
@@ -141,7 +141,7 @@ sent() {
   lib_call publish revamped_publish_width cpu_revamped percentage 4
 
   # Assert
-  [[ "${output}" = "4" ]]
+  [[ "${output}" == "4" ]]
 }
 
 @test "publish.sh - a metric width overrides fixed width" {
@@ -153,7 +153,7 @@ sent() {
   lib_call publish revamped_publish_width cpu_revamped percentage 4
 
   # Assert
-  [[ "${output}" = "3" ]]
+  [[ "${output}" == "3" ]]
 }
 
 @test "publish.sh - a non-numeric metric width falls back to fixed width" {
@@ -165,7 +165,7 @@ sent() {
   lib_call publish revamped_publish_width cpu_revamped percentage 4
 
   # Assert
-  [[ "${output}" = "4" ]]
+  [[ "${output}" == "4" ]]
 }
 
 @test "publish.sh - escape doubles every hash so tmux prints it literally" {
@@ -176,7 +176,7 @@ sent() {
   lib_call publish revamped_publish_escape "${value}"
 
   # Assert
-  [[ "${output}" = '##[fg=red]##(id)##' ]]
+  [[ "${output}" == '##[fg=red]##(id)##' ]]
 }
 
 @test "publish.sh - commit sends every option in one call" {
@@ -188,7 +188,7 @@ sent() {
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|1|;|set-option|-gq|@b|2%%" ]]
+  [[ "${actual}" == "set-option|-gq|@a|1|;|set-option|-gq|@b|2%%" ]]
 }
 
 @test "publish.sh - a pane value targets that pane" {
@@ -200,7 +200,7 @@ sent() {
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-pq|-t|%3|@a|1" ]]
+  [[ "${actual}" == "set-option|-pq|-t|%3|@a|1" ]]
 }
 
 @test "publish.sh - commit refreshes every attached client" {
@@ -212,7 +212,7 @@ sent() {
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|1|;|refresh-client|-S|-t|/dev/ttys001|;|refresh-client|-S|-t|/dev/ttys002" ]]
+  [[ "${actual}" == "set-option|-gq|@a|1|;|refresh-client|-S|-t|/dev/ttys001|;|refresh-client|-S|-t|/dev/ttys002" ]]
 }
 
 @test "publish.sh - commit with nothing pending sends nothing" {
@@ -236,7 +236,7 @@ sent() {
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|1" ]]
+  [[ "${actual}" == "set-option|-gq|@a|1" ]]
 }
 
 @test "publish.sh - an empty value stays an argument" {
@@ -248,7 +248,7 @@ sent() {
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a||;|set-option|-gq|@b|2" ]]
+  [[ "${actual}" == "set-option|-gq|@a||;|set-option|-gq|@b|2" ]]
 }
 
 @test "publish.sh - a newline inside a value becomes a space" {
@@ -261,7 +261,7 @@ two"; revamped_publish_commit'
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|one two" ]]
+  [[ "${actual}" == "set-option|-gq|@a|one two" ]]
 }
 
 @test "publish.sh - a trailing semicolon is escaped" {
@@ -273,7 +273,7 @@ two"; revamped_publish_commit'
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = 'set-option|-gq|@a|x\;' ]]
+  [[ "${actual}" == 'set-option|-gq|@a|x\;' ]]
 }
 
 @test "publish.sh - a semicolon inside a value is kept" {
@@ -285,7 +285,7 @@ two"; revamped_publish_commit'
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|a;b" ]]
+  [[ "${actual}" == "set-option|-gq|@a|a;b" ]]
 }
 
 @test "publish.sh - a displayed value doubles its percent signs" {
@@ -297,7 +297,7 @@ two"; revamped_publish_commit'
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|100%%#[fg=red]" ]]
+  [[ "${actual}" == "set-option|-gq|@a|100%%#[fg=red]" ]]
 }
 
 @test "publish.sh - a raw value keeps its percent signs" {
@@ -309,7 +309,7 @@ two"; revamped_publish_commit'
 
   # Assert
   actual="$(sent)"
-  [[ "${actual}" = "set-option|-gq|@a|100%" ]]
+  [[ "${actual}" == "set-option|-gq|@a|100%" ]]
 }
 
 @test "publish.sh - a format a person set fills its fields in order and keeps a literal percent" {

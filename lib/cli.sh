@@ -75,7 +75,8 @@ revamped_cli_menu_pick() {
 
 revamped_cli_help_page() {
   if revamped_ui_out; then
-    revamped_ui_markdown | revamped_gum format --theme "${REVAMPED_UI_HELP}" || return
+    revamped_cli_help_page_markdown=$(revamped_ui_markdown) || return
+    printf '%s\n' "${revamped_cli_help_page_markdown}" | revamped_gum format --theme "${REVAMPED_UI_HELP}" || return
     return 0
   fi
   cat

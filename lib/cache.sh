@@ -12,10 +12,6 @@ REVAMPED_CACHE_MAX_RUN="${REVAMPED_CACHE_MAX_RUN:-${REVAMPED_CACHE_MAX_RUN_DEFAU
 REVAMPED_CACHE_NEVER_AGE=999999999
 
 revamped_cache_now() {
-  if [ -n "${REVAMPED_TICKER_PREFIX:-}" ] && [ -n "${EPOCHSECONDS:-}" ]; then
-    printf '%s\n' "${EPOCHSECONDS}"
-    return 0
-  fi
   date +%s 2>/dev/null || printf '0\n'
 }
 
