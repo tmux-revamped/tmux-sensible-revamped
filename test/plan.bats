@@ -457,3 +457,18 @@ lacks() {
   # Assert
   [[ "${output}" == $'setw -g aggressive-resize on\nset -gu @sensible_revamped_resize_saved\n[end]' ]]
 }
+
+@test "plan - an empty plan argument reaches tmux as one empty argument, in one call and one by one" {
+  # Arrange
+  : >"${FAKE}/log"
+
+  # Act
+  lib_run sensible 'sensible_revamped_emit set-option -g @a ""; sensible_revamped_emit set-option -g @b 1; sensible_revamped_send; sensible_revamped_send_each'
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  run cat "${FAKE}/log"
+  [[ "${output}" == "set-option -g @a  ; set-option -g @b 1
+set-option -g @a 
+set-option -g @b 1" ]]
+}

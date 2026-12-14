@@ -136,7 +136,7 @@ sensible_revamped_settings() {
 sensible_revamped_emit() {
   for sensible_revamped_emit_arg in "$@"; do
     revamped_tmux_word "${sensible_revamped_emit_arg}"
-    SENSIBLE_REVAMPED_PLAN="${SENSIBLE_REVAMPED_PLAN}${REVAMPED_TMUX_VALUE}
+    SENSIBLE_REVAMPED_PLAN="${SENSIBLE_REVAMPED_PLAN}${REVAMPED_TMUX_VALUE:-${SENSIBLE_REVAMPED_EMPTY}}
 "
   done
   SENSIBLE_REVAMPED_PLAN="${SENSIBLE_REVAMPED_PLAN}
@@ -546,6 +546,7 @@ sensible_revamped_send() {
     fi
     [ -z "${sensible_revamped_send_sep}" ] || set -- "$@" "${sensible_revamped_send_sep}"
     sensible_revamped_send_sep=""
+    [ "${sensible_revamped_send_line}" != "${SENSIBLE_REVAMPED_EMPTY}" ] || sensible_revamped_send_line=""
     revamped_tmux_unword "${sensible_revamped_send_line}" || return
     set -- "$@" "${REVAMPED_TMUX_VALUE}"
   done <<PLAN
@@ -560,6 +561,7 @@ sensible_revamped_send_each() {
   set --
   while IFS= read -r sensible_revamped_send_each_line; do
     if [ -n "${sensible_revamped_send_each_line}" ]; then
+      [ "${sensible_revamped_send_each_line}" != "${SENSIBLE_REVAMPED_EMPTY}" ] || sensible_revamped_send_each_line=""
       revamped_tmux_unword "${sensible_revamped_send_each_line}" || return
       set -- "$@" "${REVAMPED_TMUX_VALUE}"
       continue
