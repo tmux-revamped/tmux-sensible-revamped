@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.2](https://github.com/tmux-revamped/tmux-sensible-revamped/compare/v3.1.1...v3.1.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* keep an empty plan argument as one argument ([a018dcd](https://github.com/tmux-revamped/tmux-sensible-revamped/commit/a018dcd4db66f810ff644b7cdc6cbf2cf3f85279))
+
 ## [3.1.1](https://github.com/tmux-revamped/tmux-sensible-revamped/compare/v3.1.0...v3.1.1) (2026-12-01)
 
 
