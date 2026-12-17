@@ -19,7 +19,7 @@ docker run --rm \
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq >/dev/null
     apt-get install -y -qq --no-install-recommends \
-      bats dash zsh tmux git python3 make ca-certificates locales ${REVAMPED_TEST_PACKAGES} >/dev/null
+      bats dash zsh fish tmux git python3 make ca-certificates locales ${REVAMPED_TEST_PACKAGES} >/dev/null
     locale-gen pt_BR.UTF-8 en_US.UTF-8 >/dev/null
     git config --system --add safe.directory /repo
     useradd -m -o -K UID_MIN=1 -u "${REVAMPED_TEST_UID}" tester

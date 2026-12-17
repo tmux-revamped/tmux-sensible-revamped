@@ -3,6 +3,7 @@ toolset = ENV.fetch("HOMEBREW_REVAMPED_TOOLSET", "all")
 brew "bats-core"
 brew "bash"
 brew "dash-shell"
+brew "fish"
 brew "zsh"
 brew "tmux"
 
