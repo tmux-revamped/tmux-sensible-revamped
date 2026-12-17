@@ -8,6 +8,9 @@ REVAMPED_PUBLISH_LOADED=1
 
 REVAMPED_PUBLISH_BATCH=""
 REVAMPED_PUBLISH_PENDING=0
+REVAMPED_PUBLISH_TIERED=1
+REVAMPED_PUBLISH_LOW=120
+REVAMPED_PUBLISH_HIGH=200
 REVAMPED_PUBLISH_NEWLINE="
 "
 REVAMPED_PUBLISH_CONTINUATION=$(printf '\200\201\202\203\204\205\206\207\210\211\212\213\214\215\216\217\220\221\222\223\224\225\226\227\230\231\232\233\234\235\236\237\240\241\242\243\244\245\246\247\250\251\252\253\254\255\256\257\260\261\262\263\264\265\266\267\270\271\272\273\274\275\276\277')
@@ -36,6 +39,93 @@ revamped_publish_format() {
 revamped_publish_escape() {
   revamped_publish_replace '#' '##' "$1"
   printf '%s' "${revamped_publish_replace_out}"
+}
+
+revamped_publish_breakpoints() {
+  REVAMPED_PUBLISH_TIERED=1
+  REVAMPED_PUBLISH_LOW=120
+  REVAMPED_PUBLISH_HIGH=200
+  case "$1" in
+  off)
+    REVAMPED_PUBLISH_TIERED=0
+    return 0
+    ;;
+  *) ;;
+  esac
+  revamped_publish_breakpoints_low="${1%% *}"
+  revamped_publish_breakpoints_high="${1#* }"
+  case "${revamped_publish_breakpoints_low}:${revamped_publish_breakpoints_high}" in
+  *:*[!0123456789]* | *[!0123456789]*:* | :* | *:) return 0 ;;
+  *) ;;
+  esac
+  [ "${revamped_publish_breakpoints_low}" -lt "${revamped_publish_breakpoints_high}" ] || return 0
+  REVAMPED_PUBLISH_LOW="${revamped_publish_breakpoints_low}"
+  REVAMPED_PUBLISH_HIGH="${revamped_publish_breakpoints_high}"
+}
+
+revamped_publish_placeholders() {
+  printf '%s\n' "$1" | REVAMPED_PUBLISH_P_HOLDER="$2" REVAMPED_PUBLISH_P_KINDS="$3" REVAMPED_PUBLISH_P_HEAD="$4" REVAMPED_PUBLISH_P_TAIL="$5" REVAMPED_PUBLISH_P_MEDIUM="$6" REVAMPED_PUBLISH_P_COMPACT="$7" REVAMPED_PUBLISH_P_TIERS="${REVAMPED_PUBLISH_TIERED} ${REVAMPED_PUBLISH_LOW} ${REVAMPED_PUBLISH_HIGH}" awk '
+    function kept(list, name) {
+      return list == "all" || index(" " list " ", " " name " ") > 0
+    }
+    function branch(text, out, depth, c, n) {
+      out = ""
+      depth = 0
+      while (text != "") {
+        c = substr(text, 1, 1)
+        n = substr(text, 2, 1)
+        if (c == "#" && n != "" && index("{,#}:", n) > 0) {
+          if (n == "{") depth++
+          out = out c n
+          text = substr(text, 3)
+          continue
+        }
+        if (c == "%") out = out "%%"
+        else if ((c == "," || c == "}") && depth == 0) out = out "#" c
+        else {
+          if (c == "}") depth--
+          out = out c
+        }
+        text = substr(text, 2)
+      }
+      return out
+    }
+    BEGIN {
+      holder = ENVIRON["REVAMPED_PUBLISH_P_HOLDER"]
+      head = ENVIRON["REVAMPED_PUBLISH_P_HEAD"]
+      tail = ENVIRON["REVAMPED_PUBLISH_P_TAIL"]
+      count = split(ENVIRON["REVAMPED_PUBLISH_P_KINDS"], kind, " ")
+      split(ENVIRON["REVAMPED_PUBLISH_P_TIERS"], tier, " ")
+      for (i = 1; i <= count; i++) {
+        name = kind[i]
+        at = index(name, "=")
+        if (at > 0) {
+          kind[i] = substr(name, at + 1)
+          name = substr(name, 1, at - 1)
+        }
+        hold[i] = holder name "}"
+        full = head kind[i] tail
+        medium = kept(ENVIRON["REVAMPED_PUBLISH_P_MEDIUM"], kind[i]) ? full : ""
+        compact = kept(ENVIRON["REVAMPED_PUBLISH_P_COMPACT"], kind[i]) ? full : ""
+        swap[i] = full
+        if (tier[1] == 1 && (medium != full || compact != full)) {
+          swap[i] = "#{?#{e|>=:#{client_width}," tier[3] "}," branch(full) ",#{?#{e|>=:#{client_width}," tier[2] "}," branch(medium) "," branch(compact) "}}"
+        }
+      }
+    }
+    {
+      line = $0
+      for (i = 1; i <= count; i++) {
+        done = ""
+        while ((at = index(line, hold[i])) > 0) {
+          done = done substr(line, 1, at - 1) swap[i]
+          line = substr(line, at + length(hold[i]))
+        }
+        line = done line
+      }
+      print line
+    }
+  '
 }
 
 revamped_publish_count() {

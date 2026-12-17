@@ -3,9 +3,19 @@
 # shellcheck source=test/helpers.bash
 source "${BATS_TEST_DIRNAME:-.}/helpers.bash"
 
+TIER_TMUX="$(type -P tmux)" || TIER_TMUX=tmux
+
 setup() {
+  TIER_INNER="/tmp/revamped-tier-${BASHPID}-${RANDOM}-inner"
+  TIER_OUTER="/tmp/revamped-tier-${BASHPID}-${RANDOM}-outer"
   harness_setup
   export REVAMPED_TEST_TMUX_ARGV="${BATS_TEST_TMPDIR}/argv"
+}
+
+teardown() {
+  "${TIER_TMUX}" -S "${TIER_OUTER}" kill-server 2>/dev/null || :
+  "${TIER_TMUX}" -S "${TIER_INNER}" kill-server 2>/dev/null || :
+  rm -f "${TIER_OUTER}" "${TIER_INNER}"
 }
 
 sent() {
@@ -345,4 +355,120 @@ two"; revamped_publish_commit'
 
   # Assert
   [[ "${output}" == "a" ]]
+}
+
+@test "publish.sh - placeholders wraps a placeholder a tier drops in the full, medium and compact forms" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders 'L #{t_a} #{t_b} #{t_a} R' '#{t_' 'a b' '#{E:@t_' '}' 'a' 'off'"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == 'L #{?#{e|>=:#{client_width},200},#{E:@t_a},#{?#{e|>=:#{client_width},120},#{E:@t_a},}} #{?#{e|>=:#{client_width},200},#{E:@t_b},#{?#{e|>=:#{client_width},120},,}} #{?#{e|>=:#{client_width},200},#{E:@t_a},#{?#{e|>=:#{client_width},120},#{E:@t_a},}} R' ]]
+}
+
+@test "publish.sh - placeholders maps a placeholder written name=kind to the kind's target and tier list" {
+  # Arrange
+  local script="revamped_publish_breakpoints off; revamped_publish_placeholders '#{m}|#{m_icon}|#{m_x}' '#{' 'm=now m_icon=icon' '<' '>' 'all' 'all'"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '<now>|<icon>|#{m_x}' ]]
+}
+
+@test "publish.sh - placeholders leaves a placeholder every tier keeps without a conditional" {
+  # Arrange
+  local script="revamped_publish_breakpoints '90 150'; revamped_publish_placeholders '#{t_a}|#{t_b}' '#{t_' 'a b' '#(job ' ')' 'all' 'a'"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '#(job a)|#{?#{e|>=:#{client_width},150},#(job b),#{?#{e|>=:#{client_width},90},#(job b),}}' ]]
+}
+
+@test "publish.sh - breakpoints take two rising widths, and anything else keeps the defaults" {
+  # Arrange
+  local script="for value in '90 150' '150 90' 'abc' '100 150 200' '150' '90 1x'; do revamped_publish_breakpoints \"\${value}\"; printf '%s-%s;' \"\${REVAMPED_PUBLISH_LOW}\" \"\${REVAMPED_PUBLISH_HIGH}\"; done"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '90-150;120-200;120-200;120-200;120-200;120-200;' ]]
+}
+
+@test "publish.sh - breakpoints off keeps every placeholder full in every width" {
+  # Arrange
+  local script="revamped_publish_breakpoints off; revamped_publish_placeholders '#{t_a}' '#{t_' 'a' '#(j ,%%' ')' 'off' 'off'"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '#(j ,%%a)' ]]
+}
+
+@test "publish.sh - a branch escapes its own commas and braces, keeps a nested format's and an escaped pair, and doubles every percent" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders '#{t_a}' '#{t_' 'a' '#(t x,y} %%s #{?#{==:1,1},n1,n2} #,## ' '#' 'off' 'off'"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '#{?#{e|>=:#{client_width},200},#(t x#,y#} %%%%s #{?#{==:1,1},n1,n2} #,## a#,#{?#{e|>=:#{client_width},120},,}}' ]]
+}
+
+tier_client() {
+  "${TIER_TMUX}" -S "${TIER_INNER}" -f /dev/null new-session -d -s inner
+  "${TIER_TMUX}" -S "${TIER_INNER}" set-option -g status-right "$1"
+  "${TIER_TMUX}" -S "${TIER_OUTER}" -f /dev/null new-session -d -s outer -x "$2" -y 5 "'${TIER_TMUX}' -S '${TIER_INNER}' attach -t inner"
+}
+
+tier_shows() {
+  local screen delay
+  "${TIER_TMUX}" -S "${TIER_OUTER}" resize-window -t outer -x "$1"
+  for delay in 0.01 0.02 0.05 0.1 0.2 0.5 1 1 2; do
+    screen="$("${TIER_TMUX}" -S "${TIER_OUTER}" capture-pane -p -t outer)"
+    [[ "${screen}" == *"$2"* ]] && return 0
+    sleep "${delay}"
+  done
+  return 1
+}
+
+tier_cycle() {
+  while [[ "$#" -ge 2 ]]; do
+    tier_shows "$1" "$2" && printf '%s ' "$2"
+    shift 2
+  done
+}
+
+@test "publish.sh - a client draws the full, medium and compact form as its width crosses the breakpoints" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders '[#{t_a}][#{t_b}][#{t_c}]' '#{t_' 'a b c' 'FORM' '' 'a b' 'a'"
+  lib_run publish "${script}"
+  tier_client "${output}" 250
+
+  # Act
+  run tier_cycle 250 '[FORMa][FORMb][FORMc]' 150 '[FORMa][FORMb][]' 90 '[FORMa][][]'
+
+  # Assert
+  [[ "${output}" == "[FORMa][FORMb][FORMc] [FORMa][FORMb][] [FORMa][][] " ]]
+}
+
+@test "publish.sh - a client draws a nested format, a comma and a percent inside a tier as written" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders '#{t_a}' '#{t_' 'a' 'A#{?#{==:1,1},n1,n2}Z,50%%' '' 'off' 'off'"
+  lib_run publish "${script}"
+  tier_client "${output}" 250
+
+  # Act
+  run tier_cycle 250 'An1Z,50%a'
+
+  # Assert
+  [[ "${output}" == "An1Z,50%a " ]]
 }
