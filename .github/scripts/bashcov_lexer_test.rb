@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require "bashcov"
-require "bashcov/lexer"
-require "tmpdir"
+require 'bashcov'
+require 'bashcov/lexer'
+require 'tmpdir'
 
-require_relative "bashcov_lexer" unless ARGV.first == "--unpatched"
+require_relative 'bashcov_lexer' unless ARGV.first == '--unpatched'
 
 QUOTED_PROMPTS = <<~'SH'
   f() {
@@ -17,7 +17,7 @@ QUOTED_PROMPTS = <<~'SH'
   }
 SH
 
-TWO_LINE_STRING = <<~'SH'
+TWO_LINE_STRING = <<~SH
   text='one
   two'
 SH
@@ -49,8 +49,8 @@ CLOSING_QUOTE_LINE = <<~'SH'
 SH
 
 def lexed(text, hits)
-  Dir.mktmpdir("bashcov-lexer") do |dir|
-    path = File.join(dir, "sample.sh")
+  Dir.mktmpdir('bashcov-lexer') do |dir|
+    path = File.join(dir, 'sample.sh')
     File.write(path, text)
     coverage = Array.new(text.lines.size) { |index| hits[index + 1] }
     Bashcov::Lexer.new(path, coverage).complete_coverage
@@ -60,7 +60,10 @@ end
 
 failures = []
 check = lambda do |name, actual, expected|
-  failures << format("%<name>s: expected %<expected>p, got %<actual>p", name:, expected:, actual:) unless actual == expected
+  unless actual == expected
+    failures << format('%<name>s: expected %<expected>p, got %<actual>p', name:, expected:,
+                                                                          actual:)
+  end
 end
 
 # Arrange
@@ -70,8 +73,8 @@ untouched = {}
 coverage = lexed(QUOTED_PROMPTS, untouched)
 
 # Assert
-check.call("a fi after quoted prompts is not code", coverage[5], nil)
-check.call("an else after quoted prompts is not code", coverage[3], nil)
+check.call('a fi after quoted prompts is not code', coverage[5], nil)
+check.call('an else after quoted prompts is not code', coverage[3], nil)
 
 # Arrange
 then_branch_only = { 2 => 1, 3 => 1, 7 => 1 }
@@ -80,7 +83,7 @@ then_branch_only = { 2 => 1, 3 => 1, 7 => 1 }
 coverage = lexed(QUOTED_PROMPTS, then_branch_only)
 
 # Assert
-check.call("an else branch that never ran stays uncovered", coverage[4], 0)
+check.call('an else branch that never ran stays uncovered', coverage[4], 0)
 
 # Arrange
 first_line_ran = { 1 => 1 }
@@ -89,7 +92,7 @@ first_line_ran = { 1 => 1 }
 coverage = lexed(TWO_LINE_STRING, first_line_ran)
 
 # Assert
-check.call("a string over two lines still shares its hit", coverage[1], 1)
+check.call('a string over two lines still shares its hit', coverage[1], 1)
 
 # Arrange
 substitution_ran = { 1 => 1 }
@@ -98,7 +101,7 @@ substitution_ran = { 1 => 1 }
 coverage = lexed(NESTED_AWK, substitution_ran)
 
 # Assert
-check.call("an awk program opened inside a command substitution shares its hit", coverage[1..2], [1, 1])
+check.call('an awk program opened inside a command substitution shares its hit', coverage[1..2], [1, 1])
 
 # Arrange
 joined_ran = { 1 => 1, 5 => 1 }
@@ -107,7 +110,7 @@ joined_ran = { 1 => 1, 5 => 1 }
 coverage = lexed(JOINED_AWK, joined_ran)
 
 # Assert
-check.call("an awk program joined to a double-quoted string shares its hit", coverage[1..3], [1, 1, 1])
+check.call('an awk program joined to a double-quoted string shares its hit', coverage[1..3], [1, 1, 1])
 
 # Arrange
 nothing_ran = {}
@@ -116,12 +119,12 @@ nothing_ran = {}
 coverage = lexed(CLOSING_QUOTE_LINE, nothing_ran)
 
 # Assert
-check.call("a lone closing quote opens no new string", coverage[4..6], [nil, nil, nil])
+check.call('a lone closing quote opens no new string', coverage[4..6], [nil, nil, nil])
 
 if failures.empty?
-  puts format("bashcov %<version>s lexer: 7 checks passed", version: Bashcov::VERSION)
+  puts format('bashcov %<version>s lexer: 7 checks passed', version: Bashcov::VERSION)
   exit 0
 end
-warn format("bashcov %<version>s lexer:", version: Bashcov::VERSION)
-failures.each { |failure| warn format("  %<failure>s", failure:) }
+warn format('bashcov %<version>s lexer:', version: Bashcov::VERSION)
+failures.each { |failure| warn format('  %<failure>s', failure:) }
 exit 1

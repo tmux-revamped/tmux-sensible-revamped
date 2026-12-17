@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require "bashcov"
-require "bashcov/lexer"
+require 'bashcov'
+require 'bashcov/lexer'
 
 unbalanced_lead = /\G[^\n]+(?:[ \t=]|\\\n[ \t]*)+/.source
 paired_leads = {
   "'" => /\G(?:[^\n']|'[^'\n]*')+(?:[ \t=]|\\\n[ \t]*|(?<=\}"))+/.source,
-  '"' => /\G(?:[^\n"\\]|\\[^\n]|"(?:[^"\\\n]|\\[^\n])*")+(?:[ \t=]|\\\n[ \t]*)+/.source,
+  '"' => /\G(?:[^\n"\\]|\\[^\n]|"(?:[^"\\\n]|\\[^\n])*")+(?:[ \t=]|\\\n[ \t]*)+/.source
 }
 string_patterns = 4
 
@@ -22,8 +22,8 @@ end
 
 rewritten = patterns.zip(shipped).count { |(new, _), (old, _)| !new.equal?(old) }
 unless rewritten == string_patterns
-  abort format("coverage: bashcov %<version>s has %<found>d multiline string patterns where %<expected>d " \
-               "were expected, so .github/scripts/bashcov_lexer.rb no longer fits its lexer.",
+  abort format('coverage: bashcov %<version>s has %<found>d multiline string patterns where %<expected>d ' \
+               'were expected, so .github/scripts/bashcov_lexer.rb no longer fits its lexer.',
                version: Bashcov::VERSION, found: rewritten, expected: string_patterns)
 end
 

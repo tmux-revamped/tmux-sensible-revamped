@@ -1,6 +1,6 @@
-<div align="center">
+<h1 align="center">tmux-sensible-revamped</h1>
 
-# tmux-sensible-revamped
+<div align="center">
 
 <strong>tmuxのバージョンと端末に合わせて適用され、ユーザーが設定したオプションには触れない、妥当な初期設定です。</strong>
 
@@ -43,7 +43,7 @@ $ tmux show-option -gv history-limit
 ### 前提条件
 
 | ツール | バージョン | 用途 |
-|:-----|:--------|:---------|
+| :----- | :-------- | :--------- |
 | tmux | 3.2 以降 | ファミリー共通の最低バージョン。実行中の tmux にないオプションは飛ばします |
 | クリップボードのツール | 任意 | `wl-copy`、`termux-clipboard-set`、`pbcopy`、`xclip`、`xsel`、`clip.exe` のいずれか。なければコピーは OSC 52 で端末を通ります |
 | `infocmp` | 任意 | `default-terminal` に `tmux-direct` か `tmux-256color` を選びます。なければ `screen-256color` になります |
@@ -88,7 +88,7 @@ tmux show-option -gv history-limit
 表のオプションに自分の値を使いたい場合は、`~/.tmux.conf`で設定します。プラグインは書き込む前に各オプションをtmuxの既定値と比べ、異なる値には触れません。tmuxの既定値と同じ値を設定した場合は未設定と区別できないため、プラグインが置き換えます。
 
 | コマンド | 動作 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `sensible-revamped apply` | 既定値を設定し、キーを今すぐ割り当てます。プラグインの読み込み時にエントリーポイントが実行します |
 | `sensible-revamped list` | `apply` が実行する tmux のコマンドをすべて表示し、何も変更しません。`--json` で 1 つのオブジェクトを出力します |
 | `sensible-revamped resize-sync` | コントロールモードのクライアントが接続している間 `aggressive-resize` をオフにし、あとで元に戻します。クライアントのフックが実行します |
@@ -98,7 +98,7 @@ tmux show-option -gv history-limit
 | `sensible-revamped` | 端末ではメニュー |
 
 | オプション | 既定値 | 意味 |
-|:-------|:--------|:--------|
+| :------- | :-------- | :-------- |
 | `@sensible_revamped_keys` | `on` | `off`にすると、再読み込み、直前のウィンドウ、`C-p`、`C-n`のキーを設定しません。プレフィックスの設定とコピーモードのキーは適用されます |
 | `@sensible_revamped_reload_key` | 空 | 設定を読み直すプレフィックスキー。設定するまで割り当てません |
 | `@sensible_revamped_last_window_key` | 空 | 直前のウィンドウに切り替えるプレフィックスキー。設定するまで割り当てません |
@@ -117,7 +117,7 @@ set -g @sensible_revamped_last_window_key 'a'
 ## 設定される内容
 
 | 分野 | 設定 | 必要なtmux |
-|:-----|:---------|:-------------|
+| :----- | :--------- | :------------- |
 | 遅延とフォーカス | `escape-time 10`、`focus-events on` | 1.9 |
 | 端末の種類 | `default-terminal`は、truecolorとそのterminfoがあれば`tmux-direct`、`tmux-256color`のterminfoがあればそれ、なければ`screen-256color`になります。現在値が`screen`か`screen-256color`なら未設定とみなします | すべて |
 | truecolor | 3.2以降は端末機能`RGB`、それより前は`Tc`の上書きです。`COLORTERM`が`truecolor`か`24bit`のとき、または`COLORTERM`が空でterminfoが`RGB`か`Tc`を報告するときに有効にします。`TERM`が入れ子の`screen`や`tmux`なら有効にしません | すべて |
@@ -139,7 +139,7 @@ CSI u対応とみなす端末は、xterm、kitty、foot、Alacritty、Contour、
 ## キーバインド
 
 | キー | テーブル | 動作 | 既定 |
-|:----|:------|:-------|:--------|
+| :---- | :------ | :------- | :-------- |
 | `C-p` | prefix | 前のウィンドウ | 読み込み時にキーが空いていれば割り当て |
 | `C-n` | prefix | 次のウィンドウ | 読み込み時にキーが空いていれば割り当て |
 | 自分のプレフィックス | prefix | `send-prefix` | プレフィックスが`C-b`でなければ割り当て、`C-b`は解除 |
@@ -162,7 +162,7 @@ CSI u対応とみなす端末は、xterm、kitty、foot、Alacritty、Contour、
 [`sensible-revamped.tmux`](sensible-revamped.tmux)は読み込み時に`bin/sensible-revamped apply`を一度実行します。tmuxのバージョン、変更するかもしれないすべてのオプション、キーの表、端末を3回のtmux呼び出しで読み取り、4回目ですべてのコマンドを送ります。各コマンドは次の3つのガードのいずれかを通ります。
 
 | ガード | 規則 |
-|:------|:-----|
+| :------ | :----- |
 | 既定値を確認するセッター | オプションが空か、tmuxの既定値と等しいときだけ書き込みます |
 | 一度だけ追加 | `terminal-overrides`や`terminal-features`の項目は、ないときだけ追加するので、再読み込みで一覧が伸びません |
 | 空きキーの確認 | `tmux list-keys`にそのキーの割り当てがないときだけ、便利キーを割り当てます |
@@ -221,19 +221,19 @@ tmux 3.0以降では、`client-attached`と`client-detached`のフックが`sens
 プラグインは POSIX `sh` です。CI は下の各行ですべてのテストを実行します。
 
 | シェル | 状態 |
-|:------|:-------|
+| :------ | :------- |
 | `dash`、macOS の `/bin/sh` | 対応 |
 | `bash` 3.2 と 5.x、システムの `zsh` と Homebrew の `zsh` | 対応 |
 
 | システム | 状態 |
-|:-------|:-------|
+| :------- | :------- |
 | macOS | Apple Silicon と Intel の Tahoe。付属のツール、Homebrew の GNU ツール、Homebrew の uutils で確認 |
 | Linux | x86_64 と arm64 の Ubuntu 26.04。GNU coreutils、uutils、BusyBox で確認 |
 
 ## 開発
 
 | コマンド | 実行内容 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `make fmt` | すべてのスクリプトに shfmt `-i 2` をかけます |
 | `make lint` | shfmt、ShellCheck、mandoc、yamllint、actionlint を、指摘ゼロで通します |
 | `make test` | システムの `sh` で bats のテスト |
@@ -260,7 +260,7 @@ macOS では、`brew bundle` を実行すると、これらのターゲットが
 あるメンバーで見つかった不具合は、修正完了とする前に全メンバーで同じ不具合を探します。
 
 | メンバー | 機能 |
-|---|---|
+| --- | --- |
 | [`tmux-autoreload-revamped`](https://github.com/tmux-revamped/tmux-autoreload-revamped) | tmuxの設定を編集して保存するだけで、キーもコマンドも使わずに自動で再読み込みされます |
 | [`tmux-battery-revamped`](https://github.com/tmux-revamped/tmux-battery-revamped) | tmuxのステータスバーに電池の状態を表示し、ステータスの描画を一切止めません |
 | [`tmux-bluetooth-revamped`](https://github.com/tmux-revamped/tmux-bluetooth-revamped) | 接続中のすべてのBluetooth機器とその電池残量をtmuxのステータスバーに表示し、描画を止めません |

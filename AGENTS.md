@@ -7,7 +7,7 @@ Guidance for anyone, human or agent, changing tmux-sensible-revamped. What it is
 ## Layout
 
 | Path | Holds |
-|:-----|:------|
+| :----- | :------ |
 | [`sensible-revamped.tmux`](sensible-revamped.tmux) | The entry point TPM runs: it runs `bin/sensible-revamped apply` |
 | [`bin/sensible-revamped`](bin/sensible-revamped) | The command: `apply`, `list`, `resize-sync`, `doctor`, `version`, `help` and the menu. `apply` and `resize-sync` run without loading the interface modules |
 | [`lib/sensible.sh`](lib/sensible.sh) | Reading tmux, the terminal checks, building the list of tmux commands and sending it |

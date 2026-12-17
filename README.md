@@ -1,6 +1,6 @@
-<div align="center">
+<h1 align="center">tmux-sensible-revamped</h1>
 
-# tmux-sensible-revamped
+<div align="center">
 
 <strong>Sensible tmux defaults, gated by tmux version and terminal, that leave the options you set alone.</strong>
 
@@ -43,7 +43,7 @@ The plugin sets the defaults most tmux users end up writing by hand: no ESC dela
 ### Prerequisites
 
 | Tool | Version | Used for |
-|:-----|:--------|:---------|
+| :----- | :-------- | :--------- |
 | tmux | 3.2 or later | the family floor; an option newer than the running tmux is skipped |
 | clipboard tool | optional | `wl-copy`, `termux-clipboard-set`, `pbcopy`, `xclip`, `xsel` or `clip.exe`; without one a copy goes through the terminal with OSC 52 |
 | `infocmp` | optional | picks `tmux-direct` or `tmux-256color` for `default-terminal`; without it the value is `screen-256color` |
@@ -88,7 +88,7 @@ tmux show-option -gv history-limit
 To keep your own value for any option in the table, set it in `~/.tmux.conf`. The plugin compares each option with the tmux default before writing, and a value that differs is left alone. A value you set equal to the tmux default cannot be told apart from an unset one, so the plugin replaces it.
 
 | Command | What it does |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `sensible-revamped apply` | Sets the defaults and binds the keys now; the entry point runs it when tmux loads the plugin |
 | `sensible-revamped list` | Prints every tmux command `apply` would run and changes nothing; `--json` prints one object |
 | `sensible-revamped resize-sync` | Turns `aggressive-resize` off while a control-mode client is attached and puts it back afterwards; the client hooks run it |
@@ -98,7 +98,7 @@ To keep your own value for any option in the table, set it in `~/.tmux.conf`. Th
 | `sensible-revamped` | On a terminal, a menu |
 
 | Option | Default | Meaning |
-|:-------|:--------|:--------|
+| :------- | :-------- | :-------- |
 | `@sensible_revamped_keys` | `on` | `off` skips the reload, last-window, `C-p` and `C-n` bindings. The prefix wiring and the copy-mode bindings still apply |
 | `@sensible_revamped_reload_key` | empty | prefix key that re-sources the config. Unbound until set |
 | `@sensible_revamped_last_window_key` | empty | prefix key that switches to the last window. Unbound until set |
@@ -117,7 +117,7 @@ Every option is also a command option with dashes, such as `--reload-key R`, and
 ## What it sets
 
 | Area | Settings | Minimum tmux |
-|:-----|:---------|:-------------|
+| :----- | :--------- | :------------- |
 | Latency and focus | `escape-time 10`, `focus-events on` | 1.9 |
 | Terminal type | `default-terminal` becomes `tmux-direct` when truecolor and that terminfo entry exist, else `tmux-256color` when its terminfo exists, else `screen-256color`. A current value of `screen` or `screen-256color` counts as unset | any |
 | Truecolor | the `RGB` terminal feature on 3.2 and later, the `Tc` override before it. Enabled when `COLORTERM` says `truecolor` or `24bit`, or when `COLORTERM` is empty and terminfo reports `RGB` or `Tc`. Never enabled when `TERM` is a nested `screen` or `tmux` | any |
@@ -139,7 +139,7 @@ The terminal is the one the tmux server started in: tmux gives a plugin its own 
 ## Key bindings
 
 | Key | Table | Action | Default |
-|:----|:------|:-------|:--------|
+| :---- | :------ | :------- | :-------- |
 | `C-p` | prefix | previous window | bound when the key is free at load |
 | `C-n` | prefix | next window | bound when the key is free at load |
 | your prefix | prefix | `send-prefix` | bound when the prefix is not `C-b`, which is then unbound |
@@ -162,7 +162,7 @@ The clipboard tool is chosen in this order: `wl-copy` under Wayland, `termux-cli
 [`sensible-revamped.tmux`](sensible-revamped.tmux) runs `bin/sensible-revamped apply` once at load. It reads the tmux version, every option it may change, the key table and the terminal in three tmux calls, then sends every command in a fourth, each through one of three guards:
 
 | Guard | Rule |
-|:------|:-----|
+| :------ | :----- |
 | default-aware setter | writes the option only while it is empty or equal to the tmux default |
 | append-once | adds a `terminal-overrides` or `terminal-features` entry only when the entry is absent, so a reload does not grow the list |
 | free-key check | binds a convenience key only when `tmux list-keys` shows no binding for it |
@@ -221,19 +221,19 @@ On tmux 3.0 and later, `client-attached` and `client-detached` hooks run `sensib
 The plugin is POSIX `sh`. CI runs every suite on each row below.
 
 | Shell | Status |
-|:------|:-------|
+| :------ | :------- |
 | `dash`, `/bin/sh` on macOS | Supported |
 | `bash` 3.2 and 5.x, the system's `zsh` and Homebrew's | Supported |
 
 | System | Status |
-|:-------|:-------|
+| :------- | :------- |
 | macOS | Tahoe on Apple Silicon and Intel, with the tools it ships, Homebrew's GNU tools and Homebrew's uutils |
 | Linux | Ubuntu 26.04 on x86_64 and arm64, with GNU coreutils, uutils and BusyBox |
 
 ## Development
 
 | Command | What it runs |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `make fmt` | shfmt `-i 2` on every script |
 | `make lint` | shfmt, ShellCheck, mandoc, yamllint and actionlint, at zero findings |
 | `make test` | The bats suites under the system `sh` |
@@ -260,7 +260,7 @@ This plugin is one member of the tmux-revamped family. Every member carries the 
 A defect found in one member is hunted across all of them before the fix is called done.
 
 | Member | What it does |
-|---|---|
+| --- | --- |
 | [`tmux-autoreload-revamped`](https://github.com/tmux-revamped/tmux-autoreload-revamped) | Edit your tmux config, save, and watch it reload itself, no key, no command |
 | [`tmux-battery-revamped`](https://github.com/tmux-revamped/tmux-battery-revamped) | Battery status for your tmux status bar, without ever blocking the status render |
 | [`tmux-bluetooth-revamped`](https://github.com/tmux-revamped/tmux-bluetooth-revamped) | Every connected Bluetooth device and its battery in your tmux status bar, without blocking the render |

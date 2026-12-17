@@ -1,6 +1,6 @@
-<div align="center">
+<h1 align="center">tmux-sensible-revamped</h1>
 
-# tmux-sensible-revamped
+<div align="center">
 
 <strong>按 tmux 版本和終端機區分的合理預設設定，不會改動你自己設定的選項。</strong>
 
@@ -43,7 +43,7 @@ $ tmux show-option -gv history-limit
 ### 前提條件
 
 | 工具 | 版本 | 用途 |
-|:-----|:--------|:---------|
+| :----- | :-------- | :--------- |
 | tmux | 3.2 或以上 | 系列的最低版本；正在運行的 tmux 沒有的選項會被略過 |
 | 剪貼簿工具 | 可選 | `wl-copy`、`termux-clipboard-set`、`pbcopy`、`xclip`、`xsel` 或 `clip.exe`；沒有時複製經由終端機的 OSC 52 |
 | `infocmp` | 可選 | 為 `default-terminal` 選擇 `tmux-direct` 或 `tmux-256color`；沒有時取 `screen-256color` |
@@ -88,7 +88,7 @@ tmux show-option -gv history-limit
 如想為表中某個選項使用自己的值，在 `~/.tmux.conf` 中設定即可。插件寫入前會把每個選項與 tmux 預設值比較，不同的值保持不變。你設定的值如剛好等於 tmux 預設值，便無法與未設定區分，插件會把它取代。
 
 | 命令 | 作用 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `sensible-revamped apply` | 立即設定預設值並綁定按鍵；插件載入時入口點會執行它 |
 | `sensible-revamped list` | 列出 `apply` 會執行的每個 tmux 指令，不作任何修改；`--json` 輸出一個物件 |
 | `sensible-revamped resize-sync` | 有控制模式用戶端連接時關閉 `aggressive-resize`，之後再還原；由用戶端鉤子執行 |
@@ -98,7 +98,7 @@ tmux show-option -gv history-limit
 | `sensible-revamped` | 在終端機上顯示選單 |
 
 | 選項 | 預設值 | 意思 |
-|:-------|:--------|:--------|
+| :------- | :-------- | :-------- |
 | `@sensible_revamped_keys` | `on` | 設為 `off` 時略過重新載入、上一個視窗、`C-p` 和 `C-n` 的綁定。前綴鍵設定和複製模式的綁定仍會套用 |
 | `@sensible_revamped_reload_key` | 空 | 重新載入設定的前綴鍵。設定之前不綁定 |
 | `@sensible_revamped_last_window_key` | 空 | 切換到上一個視窗的前綴鍵。設定之前不綁定 |
@@ -117,7 +117,7 @@ set -g @sensible_revamped_last_window_key 'a'
 ## 設定的內容
 
 | 範疇 | 設定 | 最低 tmux 版本 |
-|:-----|:---------|:-------------|
+| :----- | :--------- | :------------- |
 | 延遲與焦點 | `escape-time 10`、`focus-events on` | 1.9 |
 | 終端機類型 | 若有真彩色且有對應的 terminfo，`default-terminal` 設為 `tmux-direct`；否則若有 `tmux-256color` 的 terminfo 便使用它；再否則使用 `screen-256color`。目前值為 `screen` 或 `screen-256color` 時視為未設定 | 任何 |
 | 真彩色 | 3.2 或以後使用終端機功能 `RGB`，之前使用 `Tc` 覆寫。當 `COLORTERM` 為 `truecolor` 或 `24bit`，或 `COLORTERM` 為空而 terminfo 報告 `RGB` 或 `Tc` 時啟用。`TERM` 為巢狀的 `screen` 或 `tmux` 時一律不啟用 | 任何 |
@@ -139,7 +139,7 @@ set -g @sensible_revamped_last_window_key 'a'
 ## 快捷鍵
 
 | 按鍵 | 鍵表 | 動作 | 預設 |
-|:----|:------|:-------|:--------|
+| :---- | :------ | :------- | :-------- |
 | `C-p` | prefix | 上一個視窗 | 載入時該鍵空閒便綁定 |
 | `C-n` | prefix | 下一個視窗 | 載入時該鍵空閒便綁定 |
 | 你的前綴鍵 | prefix | `send-prefix` | 前綴鍵不是 `C-b` 時綁定，並解除 `C-b` |
@@ -162,7 +162,7 @@ set -g @sensible_revamped_last_window_key 'a'
 [`sensible-revamped.tmux`](sensible-revamped.tmux) 在載入時執行一次 `bin/sensible-revamped apply`。它用三次 tmux 呼叫讀取 tmux 版本、可能修改的每個選項、按鍵表和終端機，再用第四次呼叫發送所有指令，每個指令都經過以下三種保護之一：
 
 | 保護 | 規則 |
-|:------|:-----|
+| :------ | :----- |
 | 檢查預設值的寫入 | 只在選項為空或等於 tmux 預設值時寫入 |
 | 只附加一次 | `terminal-overrides` 或 `terminal-features` 的項目只在缺少時加入，因此重新載入不會令清單變長 |
 | 空閒鍵檢查 | 只在 `tmux list-keys` 顯示該鍵沒有綁定時才綁定便捷鍵 |
@@ -221,19 +221,19 @@ set -g @sensible_revamped_last_window_key 'a'
 插件是 POSIX `sh`。CI 在下列每一行上執行全部測試。
 
 | Shell | 狀態 |
-|:------|:-------|
+| :------ | :------- |
 | `dash`、macOS 上的 `/bin/sh` | 支援 |
 | `bash` 3.2 和 5.x、系統內建的 `zsh` 和 Homebrew 的 `zsh` | 支援 |
 
 | 系統 | 狀態 |
-|:-------|:-------|
+| :------- | :------- |
 | macOS | Apple Silicon 和 Intel 上的 Tahoe，使用內建的工具、Homebrew 的 GNU 工具和 Homebrew 的 uutils |
 | Linux | x86_64 和 arm64 上的 Ubuntu 26.04，使用 GNU coreutils、uutils 和 BusyBox |
 
 ## 開發
 
 | 指令 | 執行內容 |
-|:--------|:-------------|
+| :-------- | :------------- |
 | `make fmt` | 對每個腳本執行 shfmt `-i 2` |
 | `make lint` | shfmt、ShellCheck、mandoc、yamllint 和 actionlint，零警告 |
 | `make test` | 在系統 `sh` 下執行 bats 測試 |
@@ -260,7 +260,7 @@ set -g @sensible_revamped_last_window_key 'a'
 在一個成員中發現的缺陷，要在全部成員中排查後才算修正完成。
 
 | 成員 | 功能 |
-|---|---|
+| --- | --- |
 | [`tmux-autoreload-revamped`](https://github.com/tmux-revamped/tmux-autoreload-revamped) | 編輯並儲存 tmux 設定後，它會自動重新載入，毋須按鍵，也毋須指令 |
 | [`tmux-battery-revamped`](https://github.com/tmux-revamped/tmux-battery-revamped) | 在 tmux 狀態列顯示電池狀態，從不阻塞狀態列繪製 |
 | [`tmux-bluetooth-revamped`](https://github.com/tmux-revamped/tmux-bluetooth-revamped) | 在 tmux 狀態列顯示每部已連接的藍牙裝置及其電量，不阻塞繪製 |

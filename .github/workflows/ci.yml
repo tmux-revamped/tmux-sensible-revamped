@@ -125,11 +125,32 @@ jobs:
           echo "${SUM}  vhs.tar.gz" | sha256sum -c -
           tar -xzf vhs.tar.gz --strip-components=1 vhs_0.12.1_Linux_x86_64/vhs
           sudo install -m 755 vhs /usr/local/bin/vhs
-      - name: Install yamllint, mandoc, zsh, gawk, jq and ruby
+      - name: Install checkmake
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUM: e2effb876913f3ee2caef0ba35f6202c5e8a3cd55a077d8d2b9ce2034257b6af
+        run: |
+          set -euo pipefail
+          gh release download v0.3.2 --repo checkmake/checkmake \
+            --pattern 'checkmake-v0.3.2.linux.amd64' --output checkmake
+          echo "${SUM}  checkmake" | sha256sum -c -
+          sudo install -m 755 checkmake /usr/local/bin/checkmake
+      - name: Install yamllint, mandoc, zsh, fish, gawk, jq and ruby
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq yamllint mandoc zsh gawk jq ruby
+          sudo apt-get install -y -qq yamllint mandoc zsh fish gawk jq ruby
+      - name: Install rubocop
+        run: sudo gem install --no-document rubocop -v 1.93.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: lts/*
+      - name: Install markdownlint-cli2
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile
+          echo "${PWD}/node_modules/.bin" >> "${GITHUB_PATH}"
       - name: Lint at zero findings
         run: make lint
 
