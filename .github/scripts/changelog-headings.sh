@@ -8,5 +8,5 @@ if [ ! -f "${changes}" ]; then
 fi
 
 tmp=$(mktemp "${changes}.XXXXXX")
-sed 's/^# \[/## [/' "${changes}" >"${tmp}"
+awk '{ sub(/^# \[/, "## [") } NF || !blank { print } { blank = !NF }' "${changes}" >"${tmp}"
 mv -f "${tmp}" "${changes}"

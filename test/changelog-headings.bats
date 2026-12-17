@@ -24,6 +24,20 @@ teardown() {
   [[ "${actual}" == "${expected}" ]]
 }
 
+@test "blank lines a release writes in a row become one" {
+  # Arrange
+  printf '%s\n' '# Changelog' '' '## [2.3.2](https://github.com/tmux-revamped/tmux-plugin-template/compare/v2.3.1...v2.3.2) (2026-12-17)' '' '' '### Bug Fixes' '' '' '' '* keep it' >"${CHANGES}"
+
+  # Act
+  run sh "${SOURCE}" "${CHANGES}"
+
+  # Assert
+  [[ "${status}" -eq 0 ]]
+  expected="$(printf '%s\n' '# Changelog' '' '## [2.3.2](https://github.com/tmux-revamped/tmux-plugin-template/compare/v2.3.1...v2.3.2) (2026-12-17)' '' '### Bug Fixes' '' '* keep it')"
+  actual="$(cat "${CHANGES}")"
+  [[ "${actual}" == "${expected}" ]]
+}
+
 @test "a missing changelog is an error and nothing is written" {
   # Arrange
   missing="${WORK}/none/CHANGELOG.md"
