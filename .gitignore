@@ -6,3 +6,4 @@ coverage-*.json
 vendor/
 .bundle/
 .DS_Store
+/node_modules/
