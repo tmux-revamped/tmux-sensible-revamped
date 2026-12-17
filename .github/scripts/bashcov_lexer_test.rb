@@ -4,7 +4,7 @@ require "bashcov"
 require "bashcov/lexer"
 require "tmpdir"
 
-require_relative "bashcov-lexer" unless ARGV.first == "--unpatched"
+require_relative "bashcov_lexer" unless ARGV.first == "--unpatched"
 
 QUOTED_PROMPTS = <<~'SH'
   f() {

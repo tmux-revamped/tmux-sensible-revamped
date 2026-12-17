@@ -9,7 +9,7 @@ if ! "${bash_bin}" -c "[ \"\${BASH_VERSINFO[0]}\" -ge 4 ]" 2>/dev/null; then
   exit 1
 fi
 ruby_bin=$(command -v ruby)
-bashcov_bin="${root}/.github/scripts/bashcov-run.rb"
+bashcov_bin="${root}/.github/scripts/bashcov_run.rb"
 hashbang=$(printf '\043\041')
 
 rm -rf "${root}/coverage"
@@ -32,9 +32,9 @@ if ! BUNDLE_GEMFILE="${root}/Gemfile" "${ruby_bin}" -rbundler/setup -e '' 2>"${w
   exit 1
 fi
 
-if ! BUNDLE_GEMFILE="${root}/Gemfile" "${ruby_bin}" -rbundler/setup "${root}/.github/scripts/bashcov-lexer.test.rb" \
+if ! BUNDLE_GEMFILE="${root}/Gemfile" "${ruby_bin}" -rbundler/setup "${root}/.github/scripts/bashcov_lexer_test.rb" \
   >/dev/null 2>"${wrapper_dir}/lexer.err"; then
-  printf 'coverage: bashcov miscounts the lines after a quoted string, so .github/scripts/bashcov-lexer.rb needs updating.\n' >&2
+  printf 'coverage: bashcov miscounts the lines after a quoted string, so .github/scripts/bashcov_lexer.rb needs updating.\n' >&2
   cat "${wrapper_dir}/lexer.err" >&2
   exit 1
 fi
