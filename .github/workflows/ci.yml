@@ -219,7 +219,7 @@ jobs:
     name: test (${{ matrix.os }}, ${{ matrix.shell }}, ${{ matrix.toolset }})
     needs: [plan, lint, test-linux]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.minutes }}
     strategy:
       fail-fast: true
       matrix:
