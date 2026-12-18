@@ -227,7 +227,7 @@ tmux 3.0以降では、`client-attached`と`client-detached`のフックが`sens
 
 | システム | 状態 |
 | :------- | :------- |
-| macOS | Apple Silicon と Intel の Tahoe。付属のツール、Homebrew の GNU ツール、Homebrew の uutils で確認 |
+| macOS | Apple Silicon の Tahoe。付属のツール、Homebrew の GNU ツール、Homebrew の uutils で確認 |
 | Linux | x86_64 と arm64 の Ubuntu 26.04。GNU coreutils、uutils、BusyBox で確認 |
 
 ## 開発

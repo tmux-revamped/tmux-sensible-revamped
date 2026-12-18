@@ -3,49 +3,36 @@
     "os": "macos-26",
     "shell": "/bin/sh",
     "toolset": "native",
-    "coverage": false,
-    "minutes": 60
+    "coverage": false
   },
   {
     "os": "macos-26",
     "shell": "/bin/bash",
     "toolset": "native",
-    "coverage": false,
-    "minutes": 60
+    "coverage": false
   },
   {
     "os": "macos-26",
     "shell": "/bin/zsh",
     "toolset": "native",
-    "coverage": false,
-    "minutes": 60
+    "coverage": false
   },
   {
     "os": "macos-26",
     "shell": "/opt/homebrew/bin/bash",
     "toolset": "homebrew",
-    "coverage": true,
-    "minutes": 60
+    "coverage": true
   },
   {
     "os": "macos-26",
     "shell": "/opt/homebrew/bin/zsh",
     "toolset": "homebrew",
-    "coverage": false,
-    "minutes": 60
+    "coverage": false
   },
   {
     "os": "macos-26",
     "shell": "/bin/sh",
     "toolset": "uutils",
-    "coverage": false,
-    "minutes": 60
-  },
-  {
-    "os": "macos-26-intel",
-    "shell": "/bin/sh",
-    "toolset": "native",
-    "coverage": false,
-    "minutes": 150
+    "coverage": false
   }
 ]
