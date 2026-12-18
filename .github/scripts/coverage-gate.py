@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import re
 import sys
@@ -7,24 +9,29 @@ ARTIFACT = re.compile(
     r"\A\s*(done\s*[<>].*|[^()\s]+\)\s*;;|\)(\s+\S*>\S*)*\s*&?|.*\|\s*\\)\s*\Z"
 )
 HEREDOC = re.compile(r"<<-?\s*'?([A-Za-z_][A-Za-z0-9_]*)'?\s*$")
-Counts = list[int | None]
 Line = tuple[str, int, int, str]
 
 
 def relative_key(file: str, pattern: re.Pattern[str]) -> str | None:
+    if "/node_modules/" in file:
+        return None
     match = pattern.search(file)
     return file[match.start() + 1 :] if match else None
 
 
-def add_counts(merged: dict[str, Counts], key: str, counts: Counts) -> None:
+def add_counts(
+    merged: dict[str, list[int | None]], key: str, counts: list[int | None]
+) -> None:
     lines = merged.setdefault(key, [None] * len(counts))
     for index, count in enumerate(counts):
         if count is not None:
             lines[index] = (lines[index] or 0) + count
 
 
-def merged_lines(paths: list[str], pattern: re.Pattern[str]) -> dict[str, Counts]:
-    merged: dict[str, Counts] = {}
+def merged_lines(
+    paths: list[str], pattern: re.Pattern[str]
+) -> dict[str, list[int | None]]:
+    merged: dict[str, list[int | None]] = {}
     for path in paths:
         runs = json.loads(Path(path).read_text(encoding="utf-8"))
         for run in runs.values():
@@ -52,7 +59,7 @@ def heredoc_lines(source: list[str]) -> set[int]:
     return data
 
 
-def relevant_lines(key: str, counts: Counts) -> list[Line]:
+def relevant_lines(key: str, counts: list[int | None]) -> list[Line]:
     source = Path(key).read_text(encoding="utf-8").splitlines()
     data = heredoc_lines(source)
     return [
