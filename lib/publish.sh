@@ -64,9 +64,12 @@ revamped_publish_breakpoints() {
 }
 
 revamped_publish_placeholders() {
-  printf '%s\n' "$1" | REVAMPED_PUBLISH_P_HOLDER="$2" REVAMPED_PUBLISH_P_KINDS="$3" REVAMPED_PUBLISH_P_HEAD="$4" REVAMPED_PUBLISH_P_TAIL="$5" REVAMPED_PUBLISH_P_MEDIUM="$6" REVAMPED_PUBLISH_P_COMPACT="$7" REVAMPED_PUBLISH_P_TIERS="${REVAMPED_PUBLISH_TIERED} ${REVAMPED_PUBLISH_LOW} ${REVAMPED_PUBLISH_HIGH}" awk '
+  printf '%s\n' "$1" | REVAMPED_PUBLISH_P_HOLDER="$2" REVAMPED_PUBLISH_P_KINDS="$3" REVAMPED_PUBLISH_P_HEAD="$4" REVAMPED_PUBLISH_P_TAIL="$5" REVAMPED_PUBLISH_P_MEDIUM="$6" REVAMPED_PUBLISH_P_COMPACT="$7" REVAMPED_PUBLISH_P_SHORT="${8-}" REVAMPED_PUBLISH_P_JOIN="${9-}" REVAMPED_PUBLISH_P_TIERS="${REVAMPED_PUBLISH_TIERED} ${REVAMPED_PUBLISH_LOW} ${REVAMPED_PUBLISH_HIGH}" awk '
     function kept(list, name) {
       return list == "all" || index(" " list " ", " " name " ") > 0
+    }
+    function form(name, size, full) {
+      return kept(ENVIRON["REVAMPED_PUBLISH_P_SHORT"], name) ? head name ENVIRON["REVAMPED_PUBLISH_P_JOIN"] size tail : full
     }
     function branch(text, out, depth, c, n) {
       out = ""
@@ -105,8 +108,8 @@ revamped_publish_placeholders() {
         }
         hold[i] = holder name "}"
         full = head kind[i] tail
-        medium = kept(ENVIRON["REVAMPED_PUBLISH_P_MEDIUM"], kind[i]) ? full : ""
-        compact = kept(ENVIRON["REVAMPED_PUBLISH_P_COMPACT"], kind[i]) ? full : ""
+        medium = kept(ENVIRON["REVAMPED_PUBLISH_P_MEDIUM"], kind[i]) ? form(kind[i], "medium", full) : ""
+        compact = kept(ENVIRON["REVAMPED_PUBLISH_P_COMPACT"], kind[i]) ? form(kind[i], "compact", full) : ""
         swap[i] = full
         if (tier[1] == 1 && (medium != full || compact != full)) {
           swap[i] = "#{?#{e|>=:#{client_width}," tier[3] "}," branch(full) ",#{?#{e|>=:#{client_width}," tier[2] "}," branch(medium) "," branch(compact) "}}"

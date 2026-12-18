@@ -472,3 +472,41 @@ tier_cycle() {
   # Assert
   [[ "${output}" == "An1Z,50%a " ]]
 }
+
+@test "publish.sh - a placeholder with short forms points each tier at its own form" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders '#{t_a}|#{t_b}' '#{t_' 'a b' '#(job ' ')' 'all' 'all' 'a' ' '"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '#{?#{e|>=:#{client_width},200},#(job a),#{?#{e|>=:#{client_width},120},#(job a medium),#(job a compact)}}|#(job b)' ]]
+}
+
+@test "publish.sh - a tier that drops a placeholder with short forms draws nothing there" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders '#{t_a}' '#{t_' 'a' '#{E:@t_' '}' 'a' 'off' 'all' '_'"
+
+  # Act
+  lib_run publish "${script}"
+
+  # Assert
+  [[ "${output}" == '#{?#{e|>=:#{client_width},200},#{E:@t_a},#{?#{e|>=:#{client_width},120},#{E:@t_a_medium},}}' ]]
+}
+
+@test "publish.sh - a client draws the full, medium and compact form of one placeholder as its width crosses the breakpoints" {
+  # Arrange
+  local script="revamped_publish_breakpoints ''; revamped_publish_placeholders '[#{t_a}]' '#{t_' 'a' '#{E:@t_' '}' 'all' 'all' 'a' '_'"
+  lib_run publish "${script}"
+  tier_client "${output}" 250
+  "${TIER_TMUX}" -S "${TIER_INNER}" set-option -g @t_a LONGFORM
+  "${TIER_TMUX}" -S "${TIER_INNER}" set-option -g @t_a_medium MIDFORM
+  "${TIER_TMUX}" -S "${TIER_INNER}" set-option -g @t_a_compact TINY
+
+  # Act
+  run tier_cycle 250 '[LONGFORM]' 150 '[MIDFORM]' 90 '[TINY]'
+
+  # Assert
+  [[ "${output}" == "[LONGFORM] [MIDFORM] [TINY] " ]]
+}
