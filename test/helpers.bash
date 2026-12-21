@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 REVAMPED_TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REVAMPED_TESTS_LIB="$(cd "${REVAMPED_TESTS_DIR}/../lib" && pwd)"
 export REVAMPED_TEST_COLS=0
 
 harness_setup() {
@@ -14,7 +15,10 @@ harness_setup() {
 }
 
 lib_call() {
-  run ${REVAMPED_TEST_SHELL:-sh} "${REVAMPED_TESTS_DIR}/call.sh" "$@"
+  local script="${BATS_TEST_TMPDIR}/lib-call.sh"
+  printf "[ -n \"\${ZSH_VERSION:-}\" ] && emulate sh\\nREVAMPED_LIB=\$1\\nshift\\n. \"\${REVAMPED_LIB}/%s.sh\"\\n\"\$@\"\\n" "$1" >"${script}"
+  shift
+  run ${REVAMPED_TEST_SHELL:-sh} "${script}" "${REVAMPED_TESTS_LIB}" "$@"
 }
 
 lib_run() {
@@ -62,8 +66,3 @@ count_matching() {
 tmux_calls() {
   cat "${REVAMPED_TEST_TMUX_LOG}"
 }
-
-if [[ -f "${REVAMPED_TESTS_DIR}/helpers_local.bash" ]]; then
-  # shellcheck source=/dev/null
-  . "${REVAMPED_TESTS_DIR}/helpers_local.bash"
-fi

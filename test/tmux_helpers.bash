@@ -37,9 +37,3 @@ export -f tmux
 export TMUX_SOCKET
 export TMUX_TEST_BIN
 export PLUGIN_DIR
-
-_TMUX_HELPERS_LOCAL="$(dirname "${BASH_SOURCE[0]}")/tmux_helpers_local.bash"
-if [[ -f "${_TMUX_HELPERS_LOCAL}" ]]; then
-  # shellcheck source=/dev/null
-  source "${_TMUX_HELPERS_LOCAL}"
-fi
