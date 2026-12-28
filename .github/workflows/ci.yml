@@ -24,7 +24,6 @@ env:
 jobs:
   plan:
     name: choose the macOS legs
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
@@ -37,20 +36,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Run every macOS leg except on a bot pull request
+      - name: Run two macOS legs per change and the others weekly
         id: choose
         env:
           EVENT: ${{ github.event_name }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           set -euo pipefail
-          legs="$(jq -c . .github/macos-legs.json)"
           case "${EVENT}:${AUTHOR}" in
+          schedule:*) wanted='.push | not' ;;
           'pull_request:dependabot[bot]' | 'pull_request:renovate[bot]')
-            legs="$(jq -c '[.[] | select(.coverage)]' .github/macos-legs.json)"
+            wanted='.coverage'
             ;;
-          *) ;;
+          *) wanted='.push' ;;
           esac
+          legs="$(jq -c "[.[] | select(${wanted})]" .github/macos-legs.json)"
           echo "macos=${legs}" >> "${GITHUB_OUTPUT}"
 
   lint:
@@ -240,10 +240,16 @@ jobs:
   test-macos:
     name: test (${{ matrix.os }}, ${{ matrix.shell }}, ${{ matrix.toolset }})
     needs: [plan, lint, test-linux]
+    if: >-
+      !cancelled()
+      && needs.plan.result == 'success'
+      && (github.event_name == 'schedule'
+      || (needs.lint.result == 'success'
+      && needs.test-linux.result == 'success'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
-      fail-fast: true
+      fail-fast: ${{ github.event_name != 'schedule' }}
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.macos) }}
     steps:
