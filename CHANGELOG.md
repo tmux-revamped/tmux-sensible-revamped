@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.3](https://github.com/tmux-revamped/tmux-sensible-revamped/compare/v3.1.2...v3.1.3) (2026-12-29)
+
+### Bug Fixes
+
+* **ci:** keep node_modules out of coverage gate ([e0379fd](https://github.com/tmux-revamped/tmux-sensible-revamped/commit/e0379fd018af75cb8c469bca6edbe61923f9cf20))
+* offer no file after a fish option's value ([551d506](https://github.com/tmux-revamped/tmux-sensible-revamped/commit/551d50692273aba91dd38ace611ed2f756ad6253))
+
 ## [3.1.2](https://github.com/tmux-revamped/tmux-sensible-revamped/compare/v3.1.1...v3.1.2) (2026-12-15)
 
 ### Bug Fixes
